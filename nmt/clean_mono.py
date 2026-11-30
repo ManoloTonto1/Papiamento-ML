@@ -2,6 +2,8 @@
 
 Input:  data/raw/news_24ora/posts.jsonl (24ora.com news), data/raw/gobierno_aw/pages.jsonl (Papiamento side),
         data/raw/papwiki/articles.jsonl (pap.wikipedia, CC BY-SA, from nmt/extract_papwiki.py),
+        data/raw/storyweaver/archive_text/*.txt (StoryWeaver Aruban children's books, CC BY 4.0, OCR from archive.org;
+        attribution from data/raw/storyweaver/books.jsonl),
         data/raw/archive_aruba/*.txt and data/raw/archive_more/*.txt (archive.org `_djvu.txt` OCR).
 Output: data/mono/pap_aw.txt (Aruban spelling), data/mono/pap_cw.txt (Curaçao/Bonaire spelling),
         one sentence per line, plus data/mono/stats.json and data/mono/pap_aw.meta.tsv / pap_cw.meta.tsv
@@ -327,6 +329,21 @@ def load_documents(sources):
                         "date": (a.get("revision_timestamp") or "")[:10] or None, "categories": [],
                         "licence": "CC BY-SA 4.0 (attribution: article URL and its history)"}
                 yield f"{src}/{a['id']}", meta, paras, len(a["text"].split())
+        elif src == "storyweaver":
+            books = {}
+            if (d / "books.jsonl").exists():
+                books = {str(b["id"]): b for b in map(json.loads, (d / "books.jsonl").open(encoding="utf-8"))}
+            for f in sorted((d / "archive_text").glob("BNA-DIG-STORYWEAVER-*.txt")):
+                book_id = f.stem.rsplit("-", 1)[-1]
+                b = books.get(book_id, {})
+                text = f.read_text(encoding="utf-8", errors="replace")
+                meta = {"source": src, "domain": "education", "id": book_id,
+                        "url": b.get("url") or f"https://archive.org/details/{f.stem}", "title": b.get("title"),
+                        "date": b.get("published"), "categories": ["children's book", f"level {b.get('level')}"],
+                        "licence": "CC BY 4.0", "translator": b.get("authors_or_translators"),
+                        "illustrators": b.get("illustrators"), "publisher": b.get("publisher"),
+                        "original": b.get("original"), "archive_org": f"https://archive.org/details/{f.stem}"}
+                yield f"{src}/{book_id}", meta, paragraphs(text), len(text.split())
         elif src == "gobierno_aw":
             for line in (d / "pages.jsonl").open(encoding="utf-8"):
                 page = json.loads(line)
@@ -371,7 +388,7 @@ def para_ok(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", nargs="+", default=["news_24ora", "gobierno_aw", "papwiki", "archive_aruba", "archive_more", "archive_news"])
+    ap.add_argument("--sources", nargs="+", default=["news_24ora", "gobierno_aw", "papwiki", "storyweaver", "archive_aruba", "archive_more", "archive_news"])
     ap.add_argument("--no-minhash", action="store_true")
     ap.add_argument("--out", default=None, help="output directory, default data/mono (use a scratch dir for test runs)")
     ap.add_argument("--lid-threshold", type=float, default=0.5)
