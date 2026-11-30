@@ -23,3 +23,5 @@ data/claude_pairs/
 # Dataset files: released on Hugging Face, not in git
 data/splits/
 hf/dataset/data/
+# Rebuild-from-source dataset: released on Hugging Face, not in git
+hf/dataset-recipe/

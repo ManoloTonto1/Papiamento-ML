@@ -7,7 +7,7 @@ Usage:
 Safety rules:
 - Each target lists exactly which local files go to which repo path (ALLOW). Nothing else can be uploaded:
   no folders, no globs, and no path that resolves outside the repository.
-- DENY patterns (24ora, OCR archives, gobierno, mined/QED corpora, training mixes...) are refused even if
+- DENY patterns (news-site scrape, OCR archives, gobierno, mined/QED corpora, training mixes...) are refused even if
   someone adds them to ALLOW by mistake.
 - Targets with a "blocked" status refuse a real upload. Resolve the blocker (see hf/LICENSES.md), then change
   the status to "ready" in this file.
@@ -20,30 +20,35 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent  # overridable with --root (the checkout that holds checkpoints/)
 
 MODEL_FILES = ["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json"]
 
 TARGETS = {
     "translator-en2pap": {
         "repo_type": "model",
-        "status": "blocked: round2b was trained on gobierno.aw pairs (all rights reserved) and 22 QED pairs "
-                  "(research only). Retrain without them and point the paths at the clean checkpoint.",
+        "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-en2pap/README.md",
-                  **{f: f"checkpoints/round2b/final/{f}" for f in MODEL_FILES}},
+                  **{f: f"checkpoints/release_en2pap/final_epoch1/{f}" for f in MODEL_FILES}},
     },
     "translator-pap2en": {
         "repo_type": "model",
-        "status": "blocked: stage 2 contained 22 QED pairs (research only). Retrain stage 2 without QED and "
-                  "point the paths at the clean checkpoint.",
+        "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-pap2en/README.md",
-                  **{f: f"checkpoints/mvp_translator/{f}" for f in MODEL_FILES}},
+                  **{f: f"checkpoints/release_pap2en/final/{f}" for f in MODEL_FILES}},
     },
     "topic-classifier": {
         "repo_type": "model",
-        "status": "blocked: trained on 24ora.com text (© Headlines Group). Needs written permission.",
+        "status": "ready",  # weights only; the news text is never released (release policy, hf/LICENSES.md)
         "files": {"README.md": "hf/topic-classifier/README.md",
                   **{f: f"checkpoints/mvp_topic/{f}" for f in
+                     ["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json"]}},
+    },
+    "topic-sib200": {
+        "repo_type": "model",
+        "status": "ready",  # SIB-200 (CC-BY-SA-4.0) + glot500-base (Apache-2.0); released as CC-BY-SA-4.0
+        "files": {"README.md": "hf/topic-sib200/README.md",
+                  **{f: f"checkpoints/sib200_glot500-base/{f}" for f in
                      ["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json"]}},
     },
     "dataset": {
@@ -58,6 +63,18 @@ TARGETS = {
             "data/calendar_numbers.tsv": "hf/dataset/data/calendar_numbers.tsv",
             "data/calnum_check.tsv": "hf/dataset/data/calnum_check.tsv",
             "native_rulings.tsv": "hf/dataset/data/native_rulings.tsv",
+        },
+    },
+    "dataset-recipe": {
+        "repo_type": "dataset",
+        "status": "ready",  # pointers, scores and labels only; no third-party text (see hf/dataset-recipe/README.md)
+        "files": {
+            "README.md": "hf/dataset-recipe/README.md",
+            "rehydrate.py": "hf/dataset-recipe/rehydrate.py",
+            "data/nllb_mined_index.tsv": "hf/dataset-recipe/data/nllb_mined_index.tsv",
+            "data/news_urls.tsv": "hf/dataset-recipe/data/news_urls.tsv",
+            "data/archive_ids.tsv": "hf/dataset-recipe/data/archive_ids.tsv",
+            "data/gov_url_pairs.tsv": "hf/dataset-recipe/data/gov_url_pairs.tsv",
         },
     },
 }
@@ -108,7 +125,11 @@ def main():
     ap.add_argument("--dry-run", action=argparse.BooleanOptionalAction, default=True,
                     help="default: on. Pass --no-dry-run to actually upload.")
     ap.add_argument("--public", action="store_true", help="create the repo public (default: private)")
+    ap.add_argument("--root", help="repository checkout that holds checkpoints/ and hf/ (default: this script's repo)")
     args = ap.parse_args()
+    global ROOT
+    if args.root:
+        ROOT = Path(args.root).resolve()
 
     target = TARGETS[args.target]
     plan = check(target)

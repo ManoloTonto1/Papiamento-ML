@@ -28,12 +28,13 @@ import argparse
 import csv
 import itertools
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AG = ROOT / "data" / "raw" / "arubagov33"
+AG = Path(os.environ.get("ARUBAGOV33_DIR") or ROOT / "data" / "raw" / "arubagov33")  # a clone of github.com/ARUBAGOV33/papiamento
 LEXICON = ROOT / "data" / "processed" / "aruba_lexicon.tsv"
 ATTRIBUTION = "ARUBAGOV33/papiamento: Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento, CC BY 4.0"
 

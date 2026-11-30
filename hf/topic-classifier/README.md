@@ -1,8 +1,6 @@
 ---
-# PUBLISHING BLOCKED: trained on local news site articles (© the publisher, all rights reserved).
-# Do not upload until the publisher has given written permission. See hf/LICENSES.md.
-license: other
-license_name: pending-rights-clearance
+# Weights only. Trained on copyrighted news text, which is never released (release policy in hf/LICENSES.md).
+license: apache-2.0
 language:
 - pap
 base_model: cis-lmu/glot500-base
@@ -30,11 +28,17 @@ of 10 news sections to a Papiamento article or paragraph. The labels are the sec
 
 ## Usage
 
+Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentencepiece` and `protobuf`:
+
 ```python
 from transformers import pipeline
-clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-news-topic")
-clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo.")
+
+clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-news-topic", top_k=3)
+print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
+# [[{'label': 'Deporte', 'score': 0.888}, {'label': 'Local', 'score': 0.074}, {'label': 'Internacional', 'score': 0.011}]]
 ```
+
+For news articles, feed the title, then the start of the body. Training used the title plus the first 400 tokens.
 
 ## Intended use and limits
 
@@ -89,16 +93,21 @@ labels): accuracy 89.2%, macro-F1 0.887.
   template-like sections. Other outlets' house style will lower accuracy.
 - **Trained on Aruban spelling.** It works on Curaçao spelling (see SIB-200) but was not tuned for it.
 
-## Training data
+## Training data and what is released
 
-| source | license |
-|---|---|
-| Local news site posts (titles, excerpts and body text) | © the publisher, all rights reserved. **Permission needed before release.** |
-| [SIB-200](https://huggingface.co/datasets/Davlan/sib200), Papiamento (evaluation only) | CC BY-SA 4.0 |
-
-A publishable alternative, if permission is not given: the SIB-200 topic classifier
-(`checkpoints/sib200_glot500-base`; 7 SIB-200 topics, test accuracy 83.3% and macro-F1 0.819 on n = 204).
-It is trained only on CC BY-SA 4.0 data, so it could be released under CC BY-SA 4.0.
+- **Trained on:** 13,500 posts from a local Aruban news site (2023-01 to 2025-03): title plus the first 400
+  tokens of each article, labelled with the site's own sections. The articles are © their publisher, all rights
+  reserved.
+- **What is released:** only the model weights and this card. No article text, titles or excerpts are included.
+  The model outputs a section label and a score; it cannot reproduce the articles.
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every post by URL, date and the label we trained on. Fetching
+  the articles is up to you, under the site's terms.
+- **Evaluation:** [SIB-200](https://huggingface.co/datasets/Davlan/sib200), Papiamento (CC BY-SA 4.0), used only
+  for evaluation.
+- **Openly licensed alternative:** [`<hf-user>/glot500-papiamento-sib200-topic`](https://huggingface.co/<hf-user>/glot500-papiamento-sib200-topic)
+  is trained only on SIB-200 (CC BY-SA 4.0): 7 general topics, test accuracy 83.3% and macro-F1 0.819 on 204
+  sentences.
+- **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
 ## Citation
 

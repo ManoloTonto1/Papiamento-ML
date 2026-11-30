@@ -75,6 +75,14 @@ These were used in the project but are not ours to redistribute:
 - **Newspaper and archive OCR text,** and the search index built from them.
 - **FLORES-200 and SIB-200:** CC BY-SA 4.0. Get them from the upstream sources.
 
+## Training data and what is released
+
+- **What is released:** the files listed above, which are the author's own pairs and tables derived from the
+  openly licensed ARUBAGOV33 data. No third-party text is included (see the previous section).
+- **Rebuild the rest:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) points to every other corpus we used (mined NLLB pairs by row number, news
+  and archive.org items by URL or identifier, gobierno.aw page pairs by URL), without their text.
+- **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
+
 ## Attribution
 
 `aruba_lexicon`, `calendar_numbers` and `calnum_check` are derived from: "Papiamento Open Data contributors,
