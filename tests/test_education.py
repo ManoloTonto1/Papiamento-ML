@@ -61,6 +61,15 @@ class Conversions(unittest.TestCase):
             with self.subTest(cw=cw):
                 self.assertEqual(aw(cw), expected)
 
+    def test_calendar(self):
+        self.assertEqual(aw("Riba djaluna i djabièrnè, djaweps, djárason, djasabra, djadumingu, djamars"),
+                         "Riba dialuna y diabierna, diahuebs, diaranson, diasabra, diadomingo, diamars")
+        self.assertEqual(aw("yanüari, febrüari, yüni, yüli, ougùstùs, sèptèmber, òktober, novèmber, desèmber"),
+                         "januari, februari, juni, juli, augustus, september, october, november, december")
+        self.assertEqual(aw("Djaluna"), "Dialuna")
+        for aruban in ["dialuna", "diaranson", "diahuebs", "januari", "augustus", "october"]:
+            self.assertEqual(aw(aruban), aruban)
+
     def test_lexicon_words_never_change(self):
         for word in ["cera", "y", "cu", "weso", "e", "ta", "muchanan", "kit'e"]:
             with self.subTest(word=word):

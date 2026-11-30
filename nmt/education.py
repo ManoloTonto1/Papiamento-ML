@@ -39,6 +39,15 @@ ATTRIBUTION = "ARUBAGOV33/papiamento: Papiamento Open Data contributors, https:/
 
 _WORD = re.compile(r"[A-Za-zÀ-ÿñÑ']+")
 FIXED = {"i": "y", "ku": "cu", "kon": "con"}  # function words; "i" is the Curaçao conjunction "and"
+# Curaçao weekday and month spellings -> Aruban forms of calendar.jsonl (AB 2018 p. 22). Keys are accent-stripped,
+# so djabièrnè / djabierne and yanüari / yanuari both match.
+CALENDAR_CW = {
+    "djaluna": "dialuna", "djamars": "diamars", "djarason": "diaranson", "djaweps": "diahuebs",
+    "djabierne": "diabierna", "djasabra": "diasabra", "djadumingu": "diadomingo",
+    "yanuari": "januari", "februari": "februari", "febrüari": "februari", "mart": "maart", "aprel": "april",
+    "yuni": "juni", "yuli": "juli", "ougustus": "augustus", "september": "september", "oktober": "october",
+    "november": "november", "desember": "december",
+}
 
 
 def strip_accents(w):
@@ -81,6 +90,8 @@ class SpellingConverter:
             words.update(x.lower() for x in [w["lemma"], *w.get("alt", [])])
         words.update(f["form"].lower() for f in _jsonl("verb_forms.jsonl"))
         words.update(l["lemma"].lower() for l in _jsonl("loanwords.jsonl"))
+        self.calendar = {c["pap"].lower() for c in _jsonl("calendar.jsonl") if c.get("kind") in ("day", "month")}
+        words.update(self.calendar)
         self.dictionary = {w for w in words if " " not in w}
         pack = json.loads((AG / "rule_pack.json").read_text()) if (AG / "rule_pack.json").exists() else {}
         self.barbarismos = {b["wrong"].lower(): b for b in pack.get("barbarismos", [])}
@@ -125,6 +136,9 @@ class SpellingConverter:
             return word, None
         stem, suffix = (lw[:-3], "nan") if lw.endswith("nan") and len(lw) > 5 and lw[:-3] not in self.dictionary else (lw, "")
         candidates = []
+        cal = CALENDAR_CW.get(strip_accents(lw))
+        if cal and (cal in self.calendar or not self.calendar):
+            return keep_case(word, cal), "calendar (AB 2018 day/month name)"
         if lw in FIXED:
             candidates.append((FIXED[lw], "", "function word"))
         for key, sfx in ((lw, ""), (stem, suffix)):
