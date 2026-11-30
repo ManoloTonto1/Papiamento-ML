@@ -248,10 +248,10 @@ ranks the models for cross-lingual alignment; it is not a search-quality score.
 | `sentence-transformers/LaBSE` | 0.992 | 0.977 | 472 | 768 | 44 |
 | `BAAI/bge-m3` | 0.980 | 0.967 | 568 | 1024 | 11 |
 
-Index (docs v2, 2026-11-30, full news scrape): **122,332 passages from 32,719 documents**: news 64,023 (all 31.9k
-news posts plus archive.org newspapers), government 30,912 (all Papiamento gobierno.aw pages plus archive.org
-government records), culture 19,094, education 4,515, religion 2,578, other 1,210. The incremental rebuild reused
-43,262 embeddings and embedded 79,070 new passages in 265 s on the GPU.
+Index (docs v2 final, 2026-11-30): **152,568 passages from 33,447 documents**: news 94,262 (all 31.9k news
+posts plus archive.org newspapers), government 30,912 (all Papiamento gobierno.aw pages plus archive.org government
+records), culture 19,095, education 4,515, religion 2,574, other 1,210. The last incremental rebuild reused 121,323
+embeddings and embedded 31,245 new passages in 116 s on the GPU.
 
 Ranking: BM25 and dense rankings are fused with RRF, then multiplied by tunable priors in `nmt/search_index.py`:
 gobierno.aw pages ×2.0 (current official information), archive.org OCR scans ×0.75, gobierno.aw "Home" hub page ×0.5,

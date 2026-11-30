@@ -30,11 +30,17 @@ of 10 news sections to a Papiamento article or paragraph. The labels are the sec
 
 ## Usage
 
+Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentencepiece` and `protobuf`:
+
 ```python
 from transformers import pipeline
-clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-news-topic")
-clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo.")
+
+clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-news-topic", top_k=3)
+print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
+# [[{'label': 'Deporte', 'score': 0.888}, {'label': 'Local', 'score': 0.074}, {'label': 'Internacional', 'score': 0.011}]]
 ```
+
+For news articles, feed the title, then the start of the body. Training used the title plus the first 400 tokens.
 
 ## Intended use and limits
 

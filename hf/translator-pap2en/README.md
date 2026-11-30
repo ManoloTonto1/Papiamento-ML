@@ -39,10 +39,10 @@ from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 repo = "<hf-user>/nllb-600m-papiamento-aruba-pap2en"
 tok = AutoTokenizer.from_pretrained(repo, src_lang="pap_Latn")
 model = AutoModelForSeq2SeqLM.from_pretrained(repo)
-batch = tok(["Bon dia, con ta bai?", "E reunion ta diaranson mainta na Oranjestad."], return_tensors="pt", padding=True)
+batch = tok(["Bon dia, con ta bai?", "E oficina ta cera riba diasabra."], return_tensors="pt", padding=True)
 out = model.generate(**batch, forced_bos_token_id=tok.convert_tokens_to_ids("eng_Latn"), num_beams=4, max_length=256)
 print(tok.batch_decode(out, skip_special_tokens=True))
-# ['Good morning, how are you?', 'The meeting is on Wednesday morning in Oranjestad.']
+# ['Good morning, how are you?', 'The office is closed on Saturday.']
 ```
 
 The `forced_bos_token_id` for `eng_Latn` is required. Both Aruban (*cu, y, -cion*) and Curaçao (*ku, i, -shon*)
