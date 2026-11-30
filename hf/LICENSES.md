@@ -9,7 +9,7 @@ or "ask".
 
 | artifact | licence | source | consequence |
 |---|---|---|---|
-| facebook/nllb-200-distilled-600M | CC-BY-NC-4.0 | https://huggingface.co/facebook/nllb-200-distilled-600M | Both translators must be released non-commercial (cc-by-nc-4.0) with attribution |
+| facebook/nllb-200-distilled-600M | CC-BY-NC-4.0; the card adds "NLLB-200 is a research model and is not released for production deployment" | https://huggingface.co/facebook/nllb-200-distilled-600M | Both translators must be released non-commercial (cc-by-nc-4.0) with attribution, and the cards repeat the research-model caveat. **Also relevant to the app itself:** a public or commercial deployment of the translator goes against this caveat and the NC licence. |
 | cis-lmu/glot500-base | Apache-2.0 | https://huggingface.co/cis-lmu/glot500-base | No restriction from the base model on the topic classifier |
 | FacebookAI/xlm-roberta-base (benchmark only, not released) | MIT | https://huggingface.co/FacebookAI/xlm-roberta-base | none |
 
@@ -26,8 +26,8 @@ or "ask".
 | **24ora.com news** | topic classifier (13,500 posts) | footer: "© Headlines Group" (no reuse licence found) | https://24ora.com | **BLOCKER** for the topic model; never redistribute the text. Needs written permission from Headlines Group. |
 | Papiamento Open Data (ARUBAGOV33) | AB 2018 lexicon, calendar/numbers, spelling converter | "The data is licensed under CC BY 4.0" (prompts: CC0) | https://github.com/ARUBAGOV33/papiamento , `data/raw/arubagov33/README.md` | OK, attribution: "Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento, CC BY 4.0" |
 | AB 2018 no. 68 (law) | basis of the above | law text, which gobierno.aw explicitly exempts from copyright | https://archive.org/details/DWJZ-AB2018No.68 | OK |
-| FLORES-200 / FLORES+ | evaluation only | CC-BY-SA-4.0 | https://huggingface.co/datasets/openlanguagedata/flores_plus | OK to report scores; don't re-upload (point to upstream) |
-| SIB-200 | evaluation, and the SIB-200 classifier | CC-BY-SA-4.0 | https://huggingface.co/datasets/Davlan/sib200 | OK; a classifier trained only on it can be released as CC-BY-SA-4.0 |
+| FLORES-200 / FLORES+ | evaluation only | CC-BY-SA-4.0 (HF license tag on both openlanguagedata/flores_plus and facebook/flores; the GitHub README returned 503) | https://huggingface.co/datasets/openlanguagedata/flores_plus , https://huggingface.co/datasets/facebook/flores | OK to report scores; don't re-upload (point to upstream) |
+| SIB-200 | evaluation, and the SIB-200 classifier | metadata `license: cc-by-sa-4.0`; the card prose says "The licensing status of the data is CC 4.0 Commercial"; no LICENSE file in the repo | https://huggingface.co/datasets/Davlan/sib200 | Treat as CC-BY-SA-4.0: the sentences are FLORES-200 sentences (CC-BY-SA-4.0) and that is the stricter reading. A classifier trained only on it can be released as CC-BY-SA-4.0. |
 | Author's own pairs (data.txt / test.txt) and native_rulings.tsv | stage 2 and eval | the author's own work | (n/a) | **ASK**: the author must confirm the pairs are their own, not copied from a dictionary, and choose a licence (CC BY 4.0 proposed) |
 | Archive/newspaper OCR (archive_aruba, archive_more, aruba_sent_candidates), search index | app only | various, mostly in copyright | (n/a) | never publish |
 | Dictionary scans (`data/raw/dictionaries`) and `batch1.txt`, `sample.txt`, `papiamento_dictionar.txt`, `vocabulario.txt` | not used for training | unknown or in copyright | (n/a) | never publish |

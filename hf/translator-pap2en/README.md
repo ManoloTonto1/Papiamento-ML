@@ -26,6 +26,8 @@ Recommended direction: **pap_Latn → eng_Latn**. For English → Papiamento in 
 model [`<hf-user>/nllb-600m-papiamento-aruba-en2pap`](https://huggingface.co/<hf-user>/nllb-600m-papiamento-aruba-en2pap).
 
 > **Non-commercial.** The base model is CC-BY-NC-4.0, so this fine-tune is too.
+> Meta's card also states that "NLLB-200 is a research model and is not released for production deployment"
+> and that its translations "can not be used as certified translations". The same applies here.
 
 ## Usage
 

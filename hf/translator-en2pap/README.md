@@ -28,6 +28,8 @@ Recommended direction: **eng_Latn → pap_Latn**. The model can also translate p
 is better at that on our word-level test (see the table below).
 
 > **Non-commercial.** The base model is CC-BY-NC-4.0, so this fine-tune is too.
+> Meta's card also states that "NLLB-200 is a research model and is not released for production deployment"
+> and that its translations "can not be used as certified translations". The same applies here.
 
 ## Usage
 
