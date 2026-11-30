@@ -6,6 +6,7 @@
 One input line = one output line (empty lines stay empty). Long lines are split into sentences and rejoined.
 --aruban_spelling (eng->pap only) runs the output through the Curaçao->Aruban converter in nmt/education.py
 (needs the ARUBAGOV33 files in data/raw/arubagov33). --show_raw also prints the unconverted model output (tab-separated).
+Run it without input (or with --interactive) to type sentences and get each translation back.
 """
 import argparse
 import sys
@@ -30,6 +31,8 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--beams", type=int, default=4)
+    ap.add_argument("--interactive", action="store_true",
+                    help="type sentences and get translations back (default when stdin is a terminal and no -i)")
     args = ap.parse_args()
     if args.src == args.tgt:
         ap.error("--src and --tgt must differ")
@@ -45,29 +48,51 @@ def main():
         from education import SpellingConverter
         convert = SpellingConverter().convert
 
+    def translate(lines):
+        sents, owner = [], []  # every sentence, and the line it belongs to
+        for n, line in enumerate(lines):
+            for s in split_sentences(line):
+                sents.append(s)
+                owner.append(n)
+        out = []
+        with torch.inference_mode():
+            for i in range(0, len(sents), args.batch):
+                batch = tok(sents[i : i + args.batch], return_tensors="pt", padding=True, truncation=True, max_length=256)
+                gen = model.generate(**batch.to(args.device), forced_bos_token_id=bos, num_beams=args.beams, max_length=256)
+                out += tok.batch_decode(gen, skip_special_tokens=True)
+        joined = [[] for _ in lines]
+        for n, t in zip(owner, out):
+            joined[n].append(t)
+        result = []
+        for parts in joined:
+            raw = " ".join(parts)
+            if convert:
+                text = convert(raw)["text"]
+                result.append(f"{text}\t{raw}" if args.show_raw else text)
+            else:
+                result.append(raw)
+        return result
+
+    if args.interactive or (not args.input and sys.stdin.isatty()):
+        try:
+            import readline  # noqa: F401  (arrow keys and history in input())
+        except ImportError:
+            pass
+        print(f"{args.src} -> {args.tgt}. Type a sentence and press Enter. Ctrl-D or 'exit' to quit.", file=sys.stderr)
+        while True:
+            try:
+                line = input(f"{args.src}> ")
+            except (EOFError, KeyboardInterrupt):
+                print(file=sys.stderr)
+                break
+            if line.strip().lower() in {"exit", "quit", ":q"}:
+                break
+            if line.strip():
+                print(f"{args.tgt}> {translate([line])[0]}", flush=True)
+        return
+
     lines = (open(args.input, encoding="utf-8") if args.input else sys.stdin).read().splitlines()
-    sents, owner = [], []  # every sentence, and the line it belongs to
-    for n, line in enumerate(lines):
-        for s in split_sentences(line):
-            sents.append(s)
-            owner.append(n)
-    out = []
-    with torch.inference_mode():
-        for i in range(0, len(sents), args.batch):
-            batch = tok(sents[i : i + args.batch], return_tensors="pt", padding=True, truncation=True, max_length=256)
-            gen = model.generate(**batch.to(args.device), forced_bos_token_id=bos, num_beams=args.beams, max_length=256)
-            out += tok.batch_decode(gen, skip_special_tokens=True)
-    joined = [[] for _ in lines]
-    for n, t in zip(owner, out):
-        joined[n].append(t)
-    result = []
-    for parts in joined:
-        raw = " ".join(parts)
-        if convert:
-            text = convert(raw)["text"]
-            result.append(f"{text}\t{raw}" if args.show_raw else text)
-        else:
-            result.append(raw)
+    result = translate(lines)
     dest = open(args.output, "w", encoding="utf-8") if args.output else sys.stdout
     dest.write("\n".join(result) + ("\n" if result else ""))
 

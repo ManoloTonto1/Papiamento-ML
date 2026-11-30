@@ -1,0 +1,47 @@
+# Run the published Papiamento (Aruba) translators.
+#
+#   make en2pap                                       # interactive: type a sentence, get the translation
+#   make en2pap TEXT="The office is closed on Saturday."
+#   make pap2en TEXT="E oficina ta cera riba diasabra."
+#   make en2pap IN=english.txt OUT=papiamento.txt      # one sentence per line
+#   make en2pap TEXT="..." EN2PAP=checkpoints/round2b/final   # use a local checkpoint
+#
+# The first run downloads each model (~2.3 GB) from Hugging Face; later runs use the cache.
+# Uses the GPU when one is available.
+
+PYTHON ?= .venv/bin/python
+EN2PAP ?= grapeseed-tech/nllb-600m-papiamento-aruba-en2pap
+PAP2EN ?= grapeseed-tech/nllb-600m-papiamento-aruba-pap2en
+CLI    := HF_HUB_DISABLE_PROGRESS_BARS=1 TRANSFORMERS_VERBOSITY=error TQDM_DISABLE=1 $(PYTHON) nmt/translate_cli.py
+
+TEXT ?=
+IN   ?=
+OUT  ?=
+
+# Input: TEXT if given, else the IN file. Output: OUT file if given, else the terminal.
+ifneq ($(TEXT),)
+  SRC := printf '%s\n' "$(TEXT)" |
+else ifneq ($(IN),)
+  IN_ARG := -i $(IN)
+endif
+OUT_ARG := $(if $(OUT),-o $(OUT))
+
+.PHONY: help en2pap pap2en setup test
+
+help:
+	@sed -n '2,9p' Makefile | sed 's/^# \{0,1\}//'
+
+en2pap:
+	@$(SRC) $(CLI) --model $(EN2PAP) --src eng --tgt pap --aruban_spelling $(IN_ARG) $(OUT_ARG)
+
+pap2en:
+	@$(SRC) $(CLI) --model $(PAP2EN) --src pap --tgt eng $(IN_ARG) $(OUT_ARG)
+
+# Create the virtualenv and fetch the AB 2018 word lists used by --aruban_spelling.
+setup:
+	test -x $(PYTHON) || python3 -m venv .venv
+	$(PYTHON) -m pip install -q -r requirements.txt
+	test -d data/raw/arubagov33 || git clone --depth 1 https://github.com/ARUBAGOV33/papiamento data/raw/arubagov33
+
+test:
+	$(PYTHON) -m unittest tests/test_education.py
