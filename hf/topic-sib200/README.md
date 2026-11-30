@@ -19,6 +19,10 @@ metrics:
 
 # Glot500 topic classifier for Papiamento (SIB-200)
 
+> **Made by [Grapeseed](https://www.grapeseed.nl).** Part of Grapeseed's Aruban Papiamento collection.
+> This one model is CC BY-SA 4.0 (required by its SIB-200 training data), so it may be used commercially under
+> those terms. The other models and datasets in the collection are non-commercial; for those, ask via https://www.grapeseed.nl/contact.
+
 A fine-tune of [cis-lmu/glot500-base](https://huggingface.co/cis-lmu/glot500-base) (Apache-2.0) on the Papiamento
 (`pap_Latn`) portion of [SIB-200](https://huggingface.co/datasets/Davlan/sib200). It assigns one of 7 topics:
 
@@ -34,7 +38,7 @@ Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentence
 ```python
 from transformers import pipeline
 
-clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-sib200-topic", top_k=3)
+clf = pipeline("text-classification", model="grapeseed-nl/glot500-papiamento-sib200-topic", top_k=3)
 print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
 # [[{'label': 'sports', 'score': 0.940}, {'label': 'politics', 'score': 0.016}, {'label': 'entertainment', 'score': 0.013}]]
 ```

@@ -56,13 +56,18 @@ text, the policy now applies. The "never redistribute the text" verdicts still s
 
 ## Verdict per release artifact
 
+All repos live under the Hugging Face org **grapeseed-nl** and are credited to Grapeseed (https://www.grapeseed.nl).
+Owner decision (2026-11-30): free for education, research and personal use under CC BY-NC 4.0; commercial use needs a
+separate license from Grapeseed (https://www.grapeseed.nl/contact). Exceptions forced by upstream terms: the SIB-200
+classifier stays CC BY-SA 4.0, and the ARUBAGOV33-derived tables stay CC BY 4.0.
+
 | artifact | proposed repo | licence | status |
 |---|---|---|---|
-| en2pap translator (`checkpoints/release_en2pap/final_epoch1`; the app keeps using round2b privately) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): retrained without QED and without the gobierno.aw pairs we collected (verified 0 rows; 19 more NLLB-crawl rows matching known gobierno.aw sentences were also removed from its mix). Residual: stage 1 (shared by both models) holds ~190 NLLB-crawl rows matching gobierno.aw sentences. |
-| pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
-| SIB-200 topic classifier (`checkpoints/sib200_glot500-base`) | `<hf-user>/glot500-papiamento-sib200-topic` | cc-by-sa-4.0 | **ready** (SIB-200 CC-BY-SA-4.0 + glot500-base Apache-2.0) |
-| topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | apache-2.0 (weights; same as the base model) | **ready** under the release policy: weights only, the news text is never released. The SIB-200 classifier (CC-BY-SA-4.0) stays available as the openly licensed alternative. |
-| dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready**: Claude-written everyday sentences (unreviewed, flagged), ARUBAGOV33-derived tables, native rulings. No own pairs. |
+| en2pap translator (`checkpoints/release_en2pap/final_epoch1`; the app keeps using round2b privately) | `grapeseed-nl/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): retrained without QED and without the gobierno.aw pairs we collected (verified 0 rows; 19 more NLLB-crawl rows matching known gobierno.aw sentences were also removed from its mix). Residual: stage 1 (shared by both models) holds ~190 NLLB-crawl rows matching gobierno.aw sentences. |
+| pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `grapeseed-nl/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
+| SIB-200 topic classifier (`checkpoints/sib200_glot500-base`) | `grapeseed-nl/glot500-papiamento-sib200-topic` | cc-by-sa-4.0 | **ready** (SIB-200 CC-BY-SA-4.0 + glot500-base Apache-2.0) |
+| topic classifier (`checkpoints/mvp_topic`) | `grapeseed-nl/glot500-papiamento-news-topic` | cc-by-nc-4.0 (owner decision 2026-11-30) | **ready** under the release policy: weights only, the news text is never released. The SIB-200 classifier (CC-BY-SA-4.0) stays available as the openly licensed alternative. |
+| dataset (`hf/dataset/`) | `grapeseed-nl/papiamento-aruba-pairs` (dataset) | cc-by-nc-4.0; ARUBAGOV33-derived tables stay cc-by-4.0 | **ready**: Claude-written everyday sentences (unreviewed, flagged), ARUBAGOV33-derived tables, native rulings. No own pairs. |
 
 Also note: the models were fine-tuned on CC-BY-SA text (wikimedia). The common reading is that model weights are
 not an adaptation of the training text, so share-alike does not carry over. We still attribute it in the cards.

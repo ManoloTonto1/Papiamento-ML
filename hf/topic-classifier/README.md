@@ -1,6 +1,7 @@
 ---
 # Weights only. Trained on copyrighted news text, which is never released (release policy in hf/LICENSES.md).
-license: apache-2.0
+# CC BY-NC 4.0 by owner decision (2026-11-30): free non-commercial use, commercial license from Grapeseed.
+license: cc-by-nc-4.0
 language:
 - pap
 base_model: cis-lmu/glot500-base
@@ -20,6 +21,10 @@ metrics:
 
 # Glot500 news-topic classifier for Aruban Papiamento
 
+> **Made by [Grapeseed](https://www.grapeseed.nl).** Free for education, research and personal use under
+> [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): credit Grapeseed and link back here.
+> **Commercial use needs a separate license from Grapeseed**: ask via https://www.grapeseed.nl/contact.
+
 A fine-tune of [cis-lmu/glot500-base](https://huggingface.co/cis-lmu/glot500-base) (Apache-2.0) that assigns one
 of 10 news sections to a Papiamento article or paragraph. The labels are the sections of an Aruban news site:
 
@@ -33,7 +38,7 @@ Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentence
 ```python
 from transformers import pipeline
 
-clf = pipeline("text-classification", model="<hf-user>/glot500-papiamento-news-topic", top_k=3)
+clf = pipeline("text-classification", model="grapeseed-nl/glot500-papiamento-news-topic", top_k=3)
 print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
 # [[{'label': 'Deporte', 'score': 0.888}, {'label': 'Local', 'score': 0.074}, {'label': 'Internacional', 'score': 0.011}]]
 ```
@@ -100,11 +105,11 @@ labels): accuracy 89.2%, macro-F1 0.887.
   reserved.
 - **What is released:** only the model weights and this card. No article text, titles or excerpts are included.
   The model outputs a section label and a score; it cannot reproduce the articles.
-- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every post by URL, date and the label we trained on. Fetching
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) lists every post by URL, date and the label we trained on. Fetching
   the articles is up to you, under the site's terms.
 - **Evaluation:** [SIB-200](https://huggingface.co/datasets/Davlan/sib200), Papiamento (CC BY-SA 4.0), used only
   for evaluation.
-- **Openly licensed alternative:** [`<hf-user>/glot500-papiamento-sib200-topic`](https://huggingface.co/<hf-user>/glot500-papiamento-sib200-topic)
+- **Openly licensed alternative:** [`grapeseed-nl/glot500-papiamento-sib200-topic`](https://huggingface.co/grapeseed-nl/glot500-papiamento-sib200-topic)
   is trained only on SIB-200 (CC BY-SA 4.0): 7 general topics, test accuracy 83.3% and macro-F1 0.819 on 204
   sentences.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.

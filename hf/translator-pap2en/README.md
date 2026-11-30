@@ -19,11 +19,15 @@ metrics:
 
 # NLLB-200 600M fine-tuned for Papiamento → English
 
+> **Made by [Grapeseed](https://www.grapeseed.nl).** Free for education, research and personal use under
+> [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): credit Grapeseed and link back here.
+> **Commercial use needs a separate license from Grapeseed**: ask via https://www.grapeseed.nl/contact.
+
 A fine-tune of [facebook/nllb-200-distilled-600M](https://huggingface.co/facebook/nllb-200-distilled-600M)
 for **Papiamento → English**. It reads both Aruban (*cu, y, haci*) and Curaçao (*ku, i, hasi*) spelling.
 
 Recommended direction: **pap_Latn → eng_Latn**. For English → Papiamento in Aruban spelling, use the companion
-model [`<hf-user>/nllb-600m-papiamento-aruba-en2pap`](https://huggingface.co/<hf-user>/nllb-600m-papiamento-aruba-en2pap).
+model [`grapeseed-nl/nllb-600m-papiamento-aruba-en2pap`](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-en2pap).
 
 > **Non-commercial.** The base model is CC-BY-NC-4.0, so this fine-tune is too.
 > Meta's card also states that "NLLB-200 is a research model and is not released for production deployment"
@@ -36,7 +40,7 @@ Tested on CPU with `transformers` 5.24 (outputs below are copied from that run):
 ```python
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-repo = "<hf-user>/nllb-600m-papiamento-aruba-pap2en"
+repo = "grapeseed-nl/nllb-600m-papiamento-aruba-pap2en"
 tok = AutoTokenizer.from_pretrained(repo, src_lang="pap_Latn")
 model = AutoModelForSeq2SeqLM.from_pretrained(repo)
 batch = tok(["Bon dia, con ta bai?", "E oficina ta cera riba diasabra."], return_tensors="pt", padding=True)
@@ -53,7 +57,7 @@ Command line, from a clone of the project repository (one line in, one line out)
 ```bash
 git clone https://github.com/ManoloTonto1/Papiamento-ML
 echo "Bon dia, con ta bai?" | python Papiamento-ML/nmt/translate_cli.py \
-    --model <hf-user>/nllb-600m-papiamento-aruba-pap2en --src pap --tgt eng
+    --model grapeseed-nl/nllb-600m-papiamento-aruba-pap2en --src pap --tgt eng
 # Good morning, how are you?
 ```
 
@@ -139,7 +143,7 @@ NLLB base model's own training data.
   translatewiki, wikimedia) and a small set of the author's early hand-made pairs (not released; details in the table above). The NLLB web crawl
   includes some sentences from gobierno.aw.
 - **What is released:** only the model weights and this card. No training text is included.
-- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
   from allenai/nllb. The other corpora are public downloads from OPUS.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 

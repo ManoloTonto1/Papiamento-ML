@@ -1,6 +1,6 @@
 ---
-# CC BY 4.0 proposed for the Claude-written pairs, the rulings and the ARUBAGOV33-derived tables; confirm before upload.
-license: cc-by-4.0
+# CC BY-NC 4.0 for our own content (owner decision 2026-11-30). The ARUBAGOV33-derived tables keep CC BY 4.0.
+license: cc-by-nc-4.0
 language:
 - pap
 - en
@@ -34,10 +34,14 @@ configs:
 
 # Papiamento (Aruba) everyday sentences, AB 2018 lexicon and calendar/number phrases
 
+> **Made by [Grapeseed](https://www.grapeseed.nl).** Free for education, research and personal use under
+> [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): credit Grapeseed and link back here.
+> **Commercial use needs a separate license from Grapeseed**: ask via https://www.grapeseed.nl/contact.
+
 Small English–Papiamento resources in **Aruban spelling** (Landsverordening schrijfwijze Papiamento,
 AB 2018 no. 68). The lexicon and calendar/number tables were used to fine-tune and evaluate the
-[en2pap](https://huggingface.co/<hf-user>/nllb-600m-papiamento-aruba-en2pap) and
-[pap2en](https://huggingface.co/<hf-user>/nllb-600m-papiamento-aruba-pap2en) translators. The everyday sentences
+[en2pap](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-en2pap) and
+[pap2en](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-pap2en) translators. The everyday sentences
 are new and were not used to train the released translators.
 
 ## Files
@@ -46,11 +50,15 @@ All files are tab-separated, UTF-8, with a header row.
 
 | config / file | rows | columns | what it is | license |
 |---|---|---|---|---|
-| `everyday_sentences` (train / validation / test) | 644 / 81 / 81 | id, eng, pap, confidence, source, notes | Everyday English sentences with Aruban Papiamento translations **written by Claude (Anthropic)** using the AB 2018 word list. **Not yet reviewed by a native speaker.** See below. | CC BY 4.0 (to be confirmed); 45 English sentences from Tatoeba, CC BY 2.0 FR |
+| `everyday_sentences` (train / validation / test) | 644 / 81 / 81 | id, eng, pap, confidence, source, notes | Everyday English sentences with Aruban Papiamento translations **written by Claude (Anthropic)** using the AB 2018 word list. **Not yet reviewed by a native speaker.** See below. | CC BY-NC 4.0 (Grapeseed); 45 English sentences from Tatoeba, CC BY 2.0 FR |
 | `aruba_lexicon` | 5,181 | eng, pap | One row per (English gloss, AB 2018 form), from the Papiamento Open Data tables: words, closed classes, numbers, calendar, names | CC BY 4.0, derived |
 | `calendar_numbers` | 705 | eng, pap, source | AB 2018 weekday, month, holiday and number forms in short contexts ("on Monday" → *riba dialuna*, "October 3, 2024" → *3 di october 2024*, "twenty-nine days" → *bintinuebe dia*) | CC BY 4.0, derived |
 | `calnum_check` | 25 | eng, pap, status | Evaluation probe: 16 calendar/number phrases held out of training (`HELDOUT`) plus 9 seen ones (`SEEN`) | CC BY 4.0, derived |
-| `native_rulings.tsv` | 1 | pattern, ruling, date, source, note | Native-speaker spelling rulings for the Curaçao→Aruban converter (for example, keep *sera conoci*, "get to know") | CC BY 4.0 (author) |
+| `native_rulings.tsv` | 1 | pattern, ruling, date, source, note | Native-speaker spelling rulings for the Curaçao→Aruban converter (for example, keep *sera conoci*, "get to know") | CC BY-NC 4.0 (Grapeseed) |
+
+The three ARUBAGOV33-derived tables stay under [CC BY 4.0](https://github.com/ARUBAGOV33/papiamento), the
+license of their source: they may be used commercially with attribution to Papiamento Open Data contributors. Everything
+else here is CC BY-NC 4.0.
 
 ## Caveats
 
@@ -89,7 +97,7 @@ These were used in the project but are not ours to redistribute:
   Tatoeba), tables derived from the openly licensed ARUBAGOV33 data, and the native-speaker spelling rulings. No
   third-party text under restrictive terms is included (see the previous section). The author's early hand-made
   word pairs, which were used in training, are not released.
-- **Rebuild the rest:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) points to every other corpus we used (mined NLLB pairs by row number, news
+- **Rebuild the rest:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) points to every other corpus we used (mined NLLB pairs by row number, news
   and archive.org items by URL or identifier, gobierno.aw page pairs by URL), without their text.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 

@@ -19,12 +19,16 @@ metrics:
 
 # NLLB-200 600M fine-tuned for English → Papiamento (Aruban spelling)
 
+> **Made by [Grapeseed](https://www.grapeseed.nl).** Free for education, research and personal use under
+> [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): credit Grapeseed and link back here.
+> **Commercial use needs a separate license from Grapeseed**: ask via https://www.grapeseed.nl/contact.
+
 A fine-tune of [facebook/nllb-200-distilled-600M](https://huggingface.co/facebook/nllb-200-distilled-600M) that
 translates **English into Papiamento as written in Aruba** (AB 2018 spelling: *cu, y, haci, -cion*), not the
 Curaçao/Bonaire spelling (*ku, i, hasi, -shon*) that dominates Papiamentu text on the web.
 
 Recommended direction: **eng_Latn → pap_Latn**. The model can also translate pap→eng, but the companion model
-[`<hf-user>/nllb-600m-papiamento-aruba-pap2en`](https://huggingface.co/<hf-user>/nllb-600m-papiamento-aruba-pap2en)
+[`grapeseed-nl/nllb-600m-papiamento-aruba-pap2en`](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-pap2en)
 is slightly better at that on our word-level test (see below).
 
 > **Non-commercial.** The base model is CC-BY-NC-4.0, so this fine-tune is too.
@@ -38,7 +42,7 @@ Tested on CPU with `transformers` 5.24 (outputs below are copied from that run):
 ```python
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-repo = "<hf-user>/nllb-600m-papiamento-aruba-en2pap"
+repo = "grapeseed-nl/nllb-600m-papiamento-aruba-en2pap"
 tok = AutoTokenizer.from_pretrained(repo, src_lang="eng_Latn")
 model = AutoModelForSeq2SeqLM.from_pretrained(repo)
 batch = tok(["The new hospital is a blessing for our community.", "Where can I apply for a passport?",
@@ -75,7 +79,7 @@ Or use the command line (one line in, one line out; `--show_raw` also prints the
 
 ```bash
 echo "The office is closed on Saturday." | python Papiamento-ML/nmt/translate_cli.py \
-    --model <hf-user>/nllb-600m-papiamento-aruba-en2pap --src eng --tgt pap --aruban_spelling
+    --model grapeseed-nl/nllb-600m-papiamento-aruba-en2pap --src eng --tgt pap --aruban_spelling
 # E oficina ta cera riba diasabra.
 ```
 
@@ -189,7 +193,7 @@ FLORES-200 and SIB-200 were used only for evaluation.
   translatewiki, wikimedia), a small set of the author's early hand-made pairs (not released), and the AB 2018 calendar, number and lexicon
   tables (details in the table above). The NLLB web crawl includes some sentences from gobierno.aw.
 - **What is released:** only the model weights and this card. No training text is included.
-- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
   from allenai/nllb. The other corpora are public downloads from OPUS.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
