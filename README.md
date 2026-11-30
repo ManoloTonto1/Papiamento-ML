@@ -52,6 +52,8 @@ Settings (environment variables):
 | Variable | Default |
 |---|---|
 | `TRANSLATOR_PATH` | `checkpoints/mvp_translator` if present, else `facebook/nllb-200-distilled-600M` |
+| `TRANSLATOR_PAP2EN_PATH` | `TRANSLATOR_PATH` (pap→eng model) |
+| `TRANSLATOR_EN2PAP_PATH` | `checkpoints/round2/final` if present, else `TRANSLATOR_PATH`; on a GPU with < 4 GB free the pap→eng model serves both directions |
 | `TOPIC_PATH` | `checkpoints/mvp_topic` |
 | `SENTIMENT_MODEL` | `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | `SEARCH_INDEX` | `data/index` |

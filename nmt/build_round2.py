@@ -8,9 +8,14 @@ Guard (all sources except stage2_aw): drop any row whose eng or pap side equals 
 check item. Also writes data/processed/round2/calnum_check.tsv: calendar/number pairs never seen in training
 (HELDOUT) plus a few seen ones (SEEN) for a recall check.
 """
+import argparse
 import csv
 import random
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from weekday_audit import bad_weekday  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 P = ROOT / "data/processed"
@@ -26,6 +31,12 @@ def tsv(path):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--s1n", type=int, default=40_000, help="stage1_aw sample size")
+    ap.add_argument("--out", default="round2.tsv")
+    ap.add_argument("--weekday_filter", action="store_true",
+                    help="drop stage1_aw rows whose English names a weekday the Papiamento side omits or changes")
+    args = ap.parse_args()
     guard = set()
     for name in ("dev", "test", "flores_dev", "flores_devtest"):
         for r in tsv(ROOT / f"data/splits/{name}.tsv"):
@@ -49,7 +60,11 @@ def main():
             parts[src].append((aw[0], aw[1]))
     parts["stage2_aw"] = [(r[0], r[1]) for r in tsv(P / "stage2_aw.tsv")]
     s1 = [(r[0], r[1]) for r in tsv(P / "stage1_aw.tsv")]
-    parts["stage1_aw"] = random.Random(0).sample(s1, 40_000)
+    if args.weekday_filter:
+        n0 = len(s1)
+        s1 = [r for r in s1 if not bad_weekday(*r)]
+        print(f"weekday filter dropped {n0 - len(s1)} stage1_aw rows")
+    parts["stage1_aw"] = random.Random(0).sample(s1, args.s1n)
     mult = {"stage2_aw": 1, "calendar": 3, "numbers": 3, "gobierno": 2, "stage1_aw": 1}
 
     held = {e.lower() for e, _, k in check if k == "HELDOUT"} | {p.lower() for _, p, k in check if k == "HELDOUT"}
@@ -64,11 +79,11 @@ def main():
             rows += [(e, p, src)] * mult[src]
         print(f"{src:10s} unique={len(pairs):6d} x{mult[src]}")
     random.Random(1).shuffle(rows)
-    with open(P / "round2.tsv", "w", encoding="utf-8") as f:
+    with open(P / args.out, "w", encoding="utf-8") as f:
         f.writelines(f"{e}\t{p}\t{s}\n" for e, p, s in rows)
     with open(P / "round2/calnum_check.tsv", "w", encoding="utf-8") as f:
         f.writelines(f"{e}\t{p}\t{k}\n" for e, p, k in check)
-    print(f"round2.tsv rows={len(rows)} (guard dropped {dropped} unique pairs); "
+    print(f"{args.out} rows={len(rows)} (guard dropped {dropped} unique pairs); "
           f"gobierno worst-10% removed={len(worst)}; check items={len(check)} "
           f"({sum(k == 'HELDOUT' for *_, k in check)} held out)")
 

@@ -11,6 +11,9 @@
 
 Models load lazily on first use and stay loaded. Paths come from arguments or environment variables:
     TRANSLATOR_PATH  NLLB folder or hub id   (default: checkpoints/mvp_translator, else facebook/nllb-200-distilled-600M)
+    TRANSLATOR_PAP2EN_PATH  pap->eng model    (default: TRANSLATOR_PATH)
+    TRANSLATOR_EN2PAP_PATH  eng->pap model    (default: checkpoints/round2/final if present, else TRANSLATOR_PATH);
+                     on a GPU with less than TWO_TRANSLATORS_MIN_FREE_GB free, the pap->eng model serves both directions
     TOPIC_PATH       topic classifier folder (default: checkpoints/mvp_topic)
     SENTIMENT_MODEL  English sentiment model (default: cardiffnlp/twitter-roberta-base-sentiment-latest)
     SEARCH_INDEX     search index folder     (default: data/index, built by nmt/search_index.py)
@@ -34,6 +37,7 @@ LANG = {"eng": "eng_Latn", "pap": "pap_Latn"}
 FALLBACK_TRANSLATOR = "facebook/nllb-200-distilled-600M"
 DEFAULT_SENTIMENT = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 MIN_FREE_GPU_GB = 4.0
+TWO_TRANSLATORS_MIN_FREE_GB = 4.0  # a second NLLB-600M needs ~1.2 GB in bf16
 TOPIC_TEXT_TOKENS = 400  # body tokens after the title; must match nmt/train_classifier.py
 
 GLOTLID = ROOT / "models" / "glotlid" / "model.bin"
@@ -46,6 +50,16 @@ def default_translator_path():
         return os.environ["TRANSLATOR_PATH"]
     local = ROOT / "checkpoints" / "mvp_translator"
     return str(local) if (local / "config.json").exists() else FALLBACK_TRANSLATOR
+
+
+def default_en2pap_path():
+    """eng->pap model: TRANSLATOR_EN2PAP_PATH, else checkpoints/round2/final if present, else None (use pap->eng model)."""
+    if os.environ.get("TRANSLATOR_EN2PAP_PATH"):
+        return os.environ["TRANSLATOR_EN2PAP_PATH"]
+    if os.environ.get("TRANSLATOR_PATH"):  # an explicit single translator serves both directions
+        return None
+    local = ROOT / "checkpoints" / "round2" / "final"
+    return str(local) if (local / "config.json").exists() else None
 
 
 def default_topic_path():
@@ -74,15 +88,27 @@ def topic_input(title, text, tokenizer):
 
 
 class PapiamentoToolkit:
-    def __init__(self, translator_path=None, topic_path=None, sentiment_model=None, device=None, beams=4):
-        self.translator_path = translator_path or default_translator_path()
+    def __init__(self, translator_path=None, topic_path=None, sentiment_model=None, device=None, beams=4,
+                 pap2eng_path=None, eng2pap_path=None):
+        """translator_path sets one model for both directions; pap2eng_path / eng2pap_path set each direction."""
+        pap2eng = pap2eng_path or translator_path or os.environ.get("TRANSLATOR_PAP2EN_PATH") or default_translator_path()
+        eng2pap = eng2pap_path or (None if translator_path else default_en2pap_path()) or pap2eng
         self.topic_path = topic_path or default_topic_path()
         self.sentiment_model = sentiment_model or os.environ.get("SENTIMENT_MODEL") or DEFAULT_SENTIMENT
         self.device = device or pick_device()
         self.dtype = torch.bfloat16 if self.device.startswith("cuda") else torch.float32
+        self.translator_note = ""
+        if eng2pap != pap2eng and self.device.startswith("cuda") and not eng2pap_path:
+            free = torch.cuda.mem_get_info()[0] / 2**30
+            if free < TWO_TRANSLATORS_MIN_FREE_GB:
+                self.translator_note = f"single translator: only {free:.1f} GB GPU memory free"
+                eng2pap = pap2eng
+        self.translator_paths = {("pap", "eng"): pap2eng, ("eng", "pap"): eng2pap}
+        self.translator_path = pap2eng  # backwards compatible
         self.beams = beams
         self.index_path = os.environ.get("SEARCH_INDEX") or str(ROOT / "data" / "index")
-        self._mt = self._topic = self._sent = self._index = self._lid = self._speller = self._lexicon = None
+        self._mt = {}  # path -> (tokenizer, model); one copy when both directions share a model
+        self._topic = self._sent = self._index = self._lid = self._speller = self._lexicon = None
 
     # ---- loading -------------------------------------------------------------------------------
     def _load(self, cls, path):
@@ -90,10 +116,11 @@ class PapiamentoToolkit:
         model = cls.from_pretrained(path, dtype=self.dtype).to(self.device).eval()
         return tok, model
 
-    def _translator(self):
-        if self._mt is None:
-            self._mt = self._load(AutoModelForSeq2SeqLM, self.translator_path)
-        return self._mt
+    def _translator(self, src="pap", tgt="eng"):
+        path = self.translator_paths[(src, tgt)]
+        if path not in self._mt:
+            self._mt[path] = self._load(AutoModelForSeq2SeqLM, path)
+        return self._mt[path]
 
     def _topic_model(self):
         if self._topic is None:
@@ -115,7 +142,8 @@ class PapiamentoToolkit:
 
     def load_all(self):
         """Load every available model now (the app calls this at start-up)."""
-        self._translator()
+        self._translator("pap", "eng")
+        self._translator("eng", "pap")
         self._sentiment_model()
         if self.has_topic_model():
             self._topic_model()
@@ -126,7 +154,7 @@ class PapiamentoToolkit:
     # ---- translation ---------------------------------------------------------------------------
     @torch.inference_mode()
     def translate_batch(self, sentences, src, tgt, batch_size=16):
-        tok, model = self._translator()
+        tok, model = self._translator(src, tgt)
         tok.src_lang = LANG[src]
         bos = tok.convert_tokens_to_ids(LANG[tgt])
         out = []
@@ -257,7 +285,9 @@ class PapiamentoToolkit:
         return {
             "device": self.device,
             "dtype": str(self.dtype).replace("torch.", ""),
-            "translator": self.translator_path,
+            "translator_pap2eng": self.translator_paths[("pap", "eng")],
+            "translator_eng2pap": self.translator_paths[("eng", "pap")],
+            "translator_note": self.translator_note or None,
             "topic": self.topic_path if self.has_topic_model() else None,
             "sentiment": self.sentiment_model,
             "search_index": self.index_path if self.has_search_index() else None,

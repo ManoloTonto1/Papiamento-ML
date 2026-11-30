@@ -23,6 +23,12 @@ def days(text, table):
     return {d for d, p in table.items() if re.search(rf"\b{p}\b", text)}
 
 
+def bad_weekday(eng, pap):
+    """English names exactly one weekday and the Papiamento side names a different one or none."""
+    de = {d for d in EN if re.search(rf"\b{d.lower()}s?\b", eng.lower())}
+    return len(de) == 1 and not (de & days(strip(pap), PAP))
+
+
 def main():
     path = sys.argv[1]
     fix = sys.argv[sys.argv.index("--fix") + 1] if "--fix" in sys.argv else None

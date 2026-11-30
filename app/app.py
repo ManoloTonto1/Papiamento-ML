@@ -148,7 +148,8 @@ def build(kit):
     with gr.Blocks(title="Papiamento toolkit") as demo:
         gr.Markdown(
             "# Papiamento toolkit (MVP)\n"
-            f"Translator: `{info['translator']}` · Topic: `{info['topic'] or 'not trained yet'}` · "
+            f"Translator pap→eng: `{info['translator_pap2eng']}` · eng→pap: `{info['translator_eng2pap']}`"
+            f"{' (' + info['translator_note'] + ')' if info['translator_note'] else ''} · Topic: `{info['topic'] or 'not trained yet'}` · "
             f"Sentiment: `{info['sentiment']}` via pap→eng translation · Search index: `{info['search_index'] or 'not built yet'}` · "
             f"Device: `{info['device']}` ({info['dtype']})"
         )
