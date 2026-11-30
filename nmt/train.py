@@ -27,10 +27,13 @@ LANG = {"eng": "eng_Latn", "pap": "pap_Latn"}
 
 
 class PairDataset(torch.utils.data.Dataset):
-    def __init__(self, path, tok, max_len):
+    def __init__(self, path, tok, max_len, eng2pap_only=()):
+        """Each row (eng, pap[, source]) gives both directions, except rows whose third column is in
+        eng2pap_only (e.g. back-translated pairs, whose English is synthetic): those give eng->pap only."""
         with open(path, encoding="utf-8") as f:
             rows = [r for r in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if len(r) >= 2]
-        self.items = [(e, p, d) for e, p, *_ in rows for d in ("pap2eng", "eng2pap")]
+        self.items = [(e, p, d) for e, p, *rest in rows
+                      for d in (("eng2pap",) if rest and rest[0] in eng2pap_only else ("pap2eng", "eng2pap"))]
         random.Random(0).shuffle(self.items)
         self.tok, self.max_len = tok, max_len
 
@@ -89,6 +92,7 @@ def main():
     p.add_argument("--max_len", type=int, default=128)
     p.add_argument("--eval_steps", type=int, default=2000)
     p.add_argument("--max_steps", type=int, default=-1, help="stop after N optimizer steps (throughput tests)")
+    p.add_argument("--eng2pap_only", default="", help="comma-separated source tags (3rd column) used for eng->pap only")
     p.add_argument("--freeze_embed", action="store_true", help="freeze the 256k-token shared embedding/lm_head to save ~2 GB VRAM")
     args = p.parse_args()
 
@@ -96,7 +100,7 @@ def main():
     model = AutoModelForSeq2SeqLM.from_pretrained(args.model)
     if args.freeze_embed:
         model.get_input_embeddings().weight.requires_grad_(False)  # tied to lm_head and decoder embed
-    train_ds = PairDataset(args.train, tok, args.max_len)
+    train_ds = PairDataset(args.train, tok, args.max_len, tuple(filter(None, args.eng2pap_only.split(","))))
     dev_ds = PairDataset(args.dev, tok, args.max_len)
     print(f"train examples: {len(train_ds)}  dev examples: {len(dev_ds)}")
 
