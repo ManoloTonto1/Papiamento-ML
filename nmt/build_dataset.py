@@ -1,7 +1,7 @@
 """Build training TSVs (eng<TAB>pap) from the raw corpora.
 
 stage1_raw.tsv: the top N pairs of the OPUS NLLB mined corpus (large, noisy, mostly Curaçao spelling).
-stage2.tsv: small clean human-made corpora + our own Aruban train split (oversampled).
+stage2.tsv: small clean human-made corpora (Tatoeba, translatewiki, wikimedia, QED); the own 2022 pairs are not used.
 stage_aruba.tsv: Aruban-spelling pairs (ARUBAGOV33 lexicon, Lago 1953, gobierno.aw pap-en, StoryWeaver), without
 the own 2022 pairs (build only these with --only_aruban). nld_pap.tsv: gobierno.aw Dutch-Papiamento pairs (nld<TAB>pap). Local-only.
 
@@ -105,8 +105,8 @@ def build_aruban(blocked):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nllb_n", type=int, default=1_000_000, help="top pairs to take from the mined NLLB corpus (filtered further by score_pairs.py)")
-    ap.add_argument("--own_oversample", type=int, default=10)
     ap.add_argument("--only_aruban", action="store_true", help="only (re)build stage_aruba.tsv and nld_pap.tsv")
+    ap.add_argument("--skip_stage1", action="store_true", help="do not rewrite stage1_raw.tsv")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     blocked = held_out()
@@ -114,29 +114,30 @@ def main():
     if args.only_aruban:
         return
 
-    # stage 1: mined data. The OPUS file is already sorted by alignment score, best first, so take the first N that pass
-    seen_e, seen_p, best = set(), set(), []
-    for e, p, _ in read_corpus("NLLB"):
-        if not keep(e, p, blocked):
-            continue
-        he, hp = hash(norm(e)), hash(norm(p))
-        if he not in seen_e and hp not in seen_p:
-            seen_e.add(he)
-            seen_p.add(hp)
-            best.append((e, p))
-            if len(best) == args.nllb_n:
-                break
-    write(OUT / "stage1_raw.tsv", best)
+    if not args.skip_stage1:
+        # stage 1: mined data. The OPUS file is already sorted by alignment score, best first, so take the first N that pass
+        seen_e, seen_p, best = set(), set(), []
+        for e, p, _ in read_corpus("NLLB"):
+            if not keep(e, p, blocked):
+                continue
+            he, hp = hash(norm(e)), hash(norm(p))
+            if he not in seen_e and hp not in seen_p:
+                seen_e.add(he)
+                seen_p.add(hp)
+                best.append((e, p))
+                if len(best) == args.nllb_n:
+                    break
+        write(OUT / "stage1_raw.tsv", best)
 
-    # stage 2: clean human data + own Aruban data
+    # stage 2: small clean human-made corpora
     rows, seen = [], set()
     for name in CLEAN_CORPORA:
         for e, p, _ in read_corpus(name):
             if keep(e, p, blocked) and (norm(e), norm(p)) not in seen:
                 seen.add((norm(e), norm(p)))
                 rows.append((e, p))
-    own = [tuple(l.split("\t")) for l in (SPLITS / "train.tsv").read_text(encoding="utf-8").splitlines()]
-    write(OUT / "stage2.tsv", rows + own * args.own_oversample)
+    # the user's own 2022 pairs (data/splits/train.tsv) are no longer used: judged too poor in quality
+    write(OUT / "stage2.tsv", rows)
 
 
 if __name__ == "__main__":
