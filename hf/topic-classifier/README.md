@@ -38,7 +38,7 @@ Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentence
 ```python
 from transformers import pipeline
 
-clf = pipeline("text-classification", model="grapeseed-nl/glot500-papiamento-news-topic", top_k=3)
+clf = pipeline("text-classification", model="grapeseed-tech/glot500-papiamento-news-topic", top_k=3)
 print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
 # [[{'label': 'Deporte', 'score': 0.888}, {'label': 'Local', 'score': 0.074}, {'label': 'Internacional', 'score': 0.011}]]
 ```
@@ -105,11 +105,11 @@ labels): accuracy 89.2%, macro-F1 0.887.
   reserved.
 - **What is released:** only the model weights and this card. No article text, titles or excerpts are included.
   The model outputs a section label and a score; it cannot reproduce the articles.
-- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) lists every post by URL, date and the label we trained on. Fetching
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-tech/papiamento-aruba-recipe) lists every post by URL, date and the label we trained on. Fetching
   the articles is up to you, under the site's terms.
 - **Evaluation:** [SIB-200](https://huggingface.co/datasets/Davlan/sib200), Papiamento (CC BY-SA 4.0), used only
   for evaluation.
-- **Openly licensed alternative:** [`grapeseed-nl/glot500-papiamento-sib200-topic`](https://huggingface.co/grapeseed-nl/glot500-papiamento-sib200-topic)
+- **Openly licensed alternative:** [`grapeseed-tech/glot500-papiamento-sib200-topic`](https://huggingface.co/grapeseed-tech/glot500-papiamento-sib200-topic)
   is trained only on SIB-200 (CC BY-SA 4.0): 7 general topics, test accuracy 83.3% and macro-F1 0.819 on 204
   sentences.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.

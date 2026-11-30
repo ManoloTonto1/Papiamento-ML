@@ -40,8 +40,8 @@ configs:
 
 Small English–Papiamento resources in **Aruban spelling** (Landsverordening schrijfwijze Papiamento,
 AB 2018 no. 68). The lexicon and calendar/number tables were used to fine-tune and evaluate the
-[en2pap](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-en2pap) and
-[pap2en](https://huggingface.co/grapeseed-nl/nllb-600m-papiamento-aruba-pap2en) translators. The everyday sentences
+[en2pap](https://huggingface.co/grapeseed-tech/nllb-600m-papiamento-aruba-en2pap) and
+[pap2en](https://huggingface.co/grapeseed-tech/nllb-600m-papiamento-aruba-pap2en) translators. The everyday sentences
 are new and were not used to train the released translators.
 
 ## Files
@@ -97,7 +97,7 @@ These were used in the project but are not ours to redistribute:
   Tatoeba), tables derived from the openly licensed ARUBAGOV33 data, and the native-speaker spelling rulings. No
   third-party text under restrictive terms is included (see the previous section). The author's early hand-made
   word pairs, which were used in training, are not released.
-- **Rebuild the rest:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-nl/papiamento-aruba-recipe) points to every other corpus we used (mined NLLB pairs by row number, news
+- **Rebuild the rest:** the [dataset recipe](https://huggingface.co/datasets/grapeseed-tech/papiamento-aruba-recipe) points to every other corpus we used (mined NLLB pairs by row number, news
   and archive.org items by URL or identifier, gobierno.aw page pairs by URL), without their text.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 

@@ -38,7 +38,7 @@ Tested on CPU with `transformers` 5.24. Glot500's tokenizer also needs `sentence
 ```python
 from transformers import pipeline
 
-clf = pipeline("text-classification", model="grapeseed-nl/glot500-papiamento-sib200-topic", top_k=3)
+clf = pipeline("text-classification", model="grapeseed-tech/glot500-papiamento-sib200-topic", top_k=3)
 print(clf("E seleccion di futbol di Aruba a gana su prome wega di e torneo."))
 # [[{'label': 'sports', 'score': 0.940}, {'label': 'politics', 'score': 0.016}, {'label': 'entertainment', 'score': 0.013}]]
 ```

@@ -1,8 +1,8 @@
 """Upload a release target to the Hugging Face Hub. Dry run by default; uploads only allow-listed files.
 
 Usage:
-  python hf/upload.py --target dataset --repo-id grapeseed-nl/papiamento-aruba-pairs              # dry run
-  python hf/upload.py --target dataset --repo-id grapeseed-nl/papiamento-aruba-pairs --no-dry-run  # real upload
+  python hf/upload.py --target dataset --repo-id grapeseed-tech/papiamento-aruba-pairs              # dry run
+  python hf/upload.py --target dataset --repo-id grapeseed-tech/papiamento-aruba-pairs --no-dry-run  # real upload
 
 Safety rules:
 - Each target lists exactly which local files go to which repo path (ALLOW). Nothing else can be uploaded:
