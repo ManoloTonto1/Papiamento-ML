@@ -1,2 +1,2 @@
 pattern	ruling	date	source	note
-\bsera(?=(?:'n)?\s+(?:conoc|konos|konoc))	keep	2026-11-30	user	"sera conoci/conoce" (get to know; Curaçao "sera konosí") is correct Aruban; "cera" (close, lock up) elsewhere
+\bsera(?=(?:'n)?\s+(?:conoc|conos|konos|konoc))	keep	2026-11-30	user	"sera conoci/conoce" (get to know; Curaçao "sera konosí") is correct Aruban; "cera" (close, lock up) elsewhere

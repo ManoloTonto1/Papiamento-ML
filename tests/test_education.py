@@ -26,6 +26,9 @@ class NativeRulings(unittest.TestCase):
         out = aw("Mi a sera konosí kuné")
         self.assertTrue(out.startswith("Mi a sera "), out)
 
+    def test_sera_conosi_misspelling_keeps_sera_and_fixes_conoci(self):
+        self.assertEqual(aw("Mi a sera conosi e"), "Mi a sera conoci e")
+
     def test_sera_elsewhere_becomes_cera(self):
         self.assertEqual(aw("sera e porta"), "cera e porta")
 
