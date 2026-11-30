@@ -169,7 +169,7 @@ output tokens in the AB 2018 lexicon 81.5 % → 85.2 %.
 ### Topic categorization (`nmt/train_classifier.py`)
 
 Model `checkpoints/mvp_topic` = **`cis-lmu/glot500-base`** (word embeddings frozen), fine-tuned 3 epochs on a
-**13,500-post snapshot** of 24ora.com (2023-01 to 2025-03; the full scrape is ~32k posts, retrain pending).
+**13,500-post snapshot** of 24ora.com (2023-01 to 2025-03). A retrain on all 31,934 posts (11 labels incl. Economia; `checkpoints/mvp_topic_full`) scored macro-F1 0.754 vs 0.757 for this model on the same 3,094-post shared test (2026-08-26..11-29), so this model was kept.
 Input: title + first 400 tokens. Split by date: train 11,385 posts up to 2024-12-31, dev 670,
 **test 1,340 (2025-01-27 to 2025-03-18)**. Glot500 and XLM-R tied on dev macro-F1 (0.8204 vs 0.8202); Glot500 was kept.
 
@@ -206,13 +206,13 @@ ranks the models for cross-lingual alignment; it is not a search-quality score.
 | `sentence-transformers/LaBSE` | 0.992 | 0.977 | 472 | 768 | 44 |
 | `BAAI/bge-m3` | 0.980 | 0.967 | 568 | 1024 | 11 |
 
-Index (docs v1, 2026-11-30): **44,352 passages from 13,097 documents**: news 24,534 (24ora, ~25 % of the archive so
-far, plus archive.org newspapers), culture 9,843, government 5,571 (all 934 Papiamento gobierno.aw pages plus
-archive.org government records), education 4,285, religion 89, other 30. Embedding took 126 s on the GPU
-(about 1.5 h on the CPU); rebuilds only embed new or changed passages.
+Index (docs v2, 2026-11-30, full 24ora): **122,332 passages from 32,719 documents**: news 64,023 (all 31.9k
+24ora posts plus archive.org newspapers), government 30,912 (all Papiamento gobierno.aw pages plus archive.org
+government records), culture 19,094, education 4,515, religion 2,578, other 1,210. The incremental rebuild reused
+43,262 embeddings and embedded 79,070 new passages in 265 s on the GPU.
 
 Ranking: BM25 and dense rankings are fused with RRF, then multiplied by tunable priors in `nmt/search_index.py`:
-gobierno.aw pages ×1.5 (current official information), archive.org OCR scans ×0.75, gobierno.aw "Home" hub page ×0.5,
+gobierno.aw pages ×2.0 (current official information), archive.org OCR scans ×0.75, gobierno.aw "Home" hub page ×0.5,
 and dated documents up to ×1.10 for recency (half-life 5 years). The app shows archive.org results separately under
 "From the archives" (`PapiamentoToolkit.search_grouped`). "Government services (gobierno.aw)" restricts results to
 current government pages.

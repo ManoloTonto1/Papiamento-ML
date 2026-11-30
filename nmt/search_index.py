@@ -40,7 +40,7 @@ RRF_K, CANDIDATES = 60, 200
 # Source priors applied after RRF fusion (multiplicative; tune here). Most questions are about current services, so
 # official gobierno.aw pages get a boost, OCR scans from archive.org a penalty, and dated documents a mild recency
 # boost: 1 + RECENCY_BOOST * 0.5 ** (age_years / RECENCY_HALF_LIFE_YEARS).
-SOURCE_PRIOR = {"gobierno_aw": 1.5}
+SOURCE_PRIOR = {"gobierno_aw": 2.0}  # 1.5 until the full 24ora index (news tripled to 64k passages)
 ARCHIVE_PRIOR = 0.75
 HUB_PRIOR, HUB_TITLES = 0.5, {"home"}  # navigation pages (gobierno.aw "Home") match everything weakly
 RECENCY_BOOST, RECENCY_HALF_LIFE_YEARS = 0.10, 5.0
