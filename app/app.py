@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "nmt"))
 from pipeline import PapiamentoToolkit  # noqa: E402
 
+from feedback import COLUMNS, export_csv, log_event, recent_rows  # noqa: E402
+
 # Real Aruban news sentences (24ora.com titles and opening lines) for the example buttons.
 TRANSLATE_EXAMPLES = [
     ["Minister Geoffrey Wever: A informa parlamento cu economia a crece y inflacion lo sigui baha den 2024", "Papiamento → English"],
@@ -145,6 +147,48 @@ def build(kit):
         return [[r["english"], r["papiamento"], r["match"]] for r in rows]
 
     info = kit.describe()
+    models = {"pap2eng": info["translator_pap2eng"], "eng2pap": info["translator_eng2pap"]}
+
+    def as_text(value):
+        """Flatten a component value (text, markdown, dataframe) for the feedback log."""
+        if hasattr(value, "to_dict"):  # pandas DataFrame from gr.Dataframe
+            return "; ".join(" = ".join(str(v) for v in row[:2]) for row in value.values.tolist())
+        if isinstance(value, dict) and "data" in value:
+            return "; ".join(" = ".join(str(v) for v in row[:2]) for row in value["data"])
+        return "" if value is None else str(value)
+
+    def feedback_block(tab, inputs, output, direction=None):
+        """👍 / 👎 / Correct it under a tab; every click appends one event to data/feedback/feedback.jsonl."""
+        comps = inputs + [output] + ([direction] if direction is not None else [])
+
+        def record(rating, vals, correction="", note=""):
+            vals = list(vals)
+            extra = {"direction": vals.pop()} if direction is not None else {}
+            out = vals.pop()
+            inp = " | ".join(as_text(v) for v in vals)
+            if not inp.strip():
+                return "_Nothing to rate yet._"
+            log_event(tab, inp, as_text(out), rating, models, correction, note, **extra)
+            return {"up": "Thanks, saved 👍", "down": "Thanks, saved 👎"}.get(rating, "Correction saved. Danki!")
+
+        with gr.Row():
+            up = gr.Button("👍", size="sm", scale=0, min_width=60)
+            down = gr.Button("👎", size="sm", scale=0, min_width=60)
+            status = gr.Markdown()
+        with gr.Accordion("Correct it", open=False):
+            corr = gr.Textbox(label="Correct Aruban text", lines=2)
+            note = gr.Textbox(label="Note (optional)", lines=1)
+            send = gr.Button("Save correction", size="sm")
+        up.click(lambda *v: record("up", v), comps, status, api_name=f"rate_up_{tab.lower()}")
+        down.click(lambda *v: record("down", v), comps, status, api_name=f"rate_down_{tab.lower()}")
+
+        def save(*v):
+            *vals, c, n = v
+            if not c.strip() and not n.strip():
+                return "_Type the correct text or a note first._", c, n
+            return record("correction", vals, c, n), "", ""
+
+        send.click(save, comps + [corr, note], [status, corr, note], api_name=f"feedback_{tab.lower()}")
     with gr.Blocks(title="Papiamento toolkit") as demo:
         gr.Markdown(
             "# Papiamento toolkit (MVP)\n"
@@ -165,6 +209,7 @@ def build(kit):
             q_btn.click(do_search, [q_in, q_src, q_spell, q_k, q_tr], q_out, api_name="search")
             q_in.submit(do_search, [q_in, q_src, q_spell, q_k, q_tr], q_out)
             gr.Examples(SEARCH_EXAMPLES, q_in)
+            feedback_block("Search", [q_in], q_out)
         with gr.Tab("Translate"):
             t_in = gr.Textbox(label="Text", lines=5)
             with gr.Row():
@@ -175,6 +220,7 @@ def build(kit):
             t_note = gr.Markdown()
             t_btn.click(do_translate, [t_in, t_dir, t_aw], [t_out, t_note], api_name="translate")
             gr.Examples(TRANSLATE_EXAMPLES, [t_in, t_dir])
+            feedback_block("Translate", [t_in], t_out, direction=t_dir)
         with gr.Tab("Topic"):
             c_in = gr.Textbox(label="Papiamento news text (title and/or body)", lines=6)
             c_btn = gr.Button("Categorise", variant="primary")
@@ -205,6 +251,7 @@ def build(kit):
             sp_changes = gr.Markdown()
             sp_btn.click(do_spelling, sp_in, [sp_out, sp_changes], api_name="spelling")
             gr.Examples(SPELLING_EXAMPLES, sp_in)
+            feedback_block("Spelling", [sp_in], sp_out)
             gr.Markdown("_Word list and variants: ARUBAGOV33/papiamento (Papiamento Open Data contributors, CC BY 4.0). "
                         "Words not in the variant list are converted only when the result is in the AB 2018 word list._")
         with gr.Tab("Words"):
@@ -214,7 +261,16 @@ def build(kit):
             w_btn.click(do_lookup, w_in, w_out, api_name="lookup")
             w_in.submit(do_lookup, w_in, w_out)
             gr.Examples(LOOKUP_EXAMPLES, w_in)
+            feedback_block("Words", [w_in], w_out)
             gr.Markdown("_ARUBAGOV33 lexicon (CC BY 4.0). Most English glosses are machine drafts._")
+        with gr.Tab("Feedback"):
+            gr.Markdown("Recent ratings and corrections (newest first), stored in `data/feedback/feedback.jsonl`.")
+            f_refresh = gr.Button("Refresh", size="sm")
+            f_table = gr.Dataframe(headers=COLUMNS, value=lambda: recent_rows(50), interactive=False, wrap=True)
+            f_export = gr.Button("Export CSV", size="sm")
+            f_file = gr.File(label="CSV export")
+            f_refresh.click(lambda: recent_rows(50), None, f_table, api_name="feedback_recent")
+            f_export.click(export_csv, None, f_file, api_name="feedback_export")
     return demo
 
 

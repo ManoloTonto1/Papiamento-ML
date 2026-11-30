@@ -47,6 +47,11 @@ Papiamento article) · **Spelling** (Curaçao → Aruban) · **Words** (lexicon 
 Models load once at start-up, on the GPU in bf16 when at least 4 GB is free, else on the CPU in fp32.
 If `checkpoints/mvp_topic` or `data/index` does not exist yet, those tabs say so.
 
+Feedback: the Search, Translate, Spelling and Words tabs have 👍 / 👎 / "Correct it" (correct Aruban text + note).
+Every click appends one line to `data/feedback/feedback.jsonl` (timestamp, tab, input, output, model per direction,
+rating, correction, note); the **Feedback** tab lists recent entries and exports CSV. `data/feedback/` is git-ignored;
+`PAP_FEEDBACK_PATH` overrides the file.
+
 Settings (environment variables):
 
 | Variable | Default |
