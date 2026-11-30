@@ -1,7 +1,7 @@
 """Translate English <-> Papiamento from stdin or a file with any NLLB model (local folder or Hugging Face repo id).
 
   echo "The meeting is on Monday." | python nmt/translate_cli.py --model checkpoints/round2b/final --src eng --tgt pap --aruban_spelling
-  python nmt/translate_cli.py --model <hf-user>/nllb-600m-papiamento-aruba-pap2en --src pap --tgt eng -i in.txt -o out.txt
+  python nmt/translate_cli.py --model grapeseed-tech/nllb-600m-papiamento-aruba-pap2en --src pap --tgt eng -i in.txt -o out.txt
 
 One input line = one output line (empty lines stay empty). Long lines are split into sentences and rejoined.
 --aruban_spelling (eng->pap only) runs the output through the Curaçao->Aruban converter in nmt/education.py
