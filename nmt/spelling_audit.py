@@ -186,10 +186,12 @@ def main():
         path = ROOT / inp if not Path(inp).is_absolute() else Path(inp)
         split = path.stem
         for i, eng, pap in read_rows(path):
-            for tok in TOKEN.findall(pap):
+            for k, tok in enumerate(TOKEN.findall(pap)):
                 n_tokens += 1
                 if len(tok) == 1 and tok.lower() in "aey":
                     continue
+                if (len(tok) > 1 and tok.isupper()) or (k > 0 and tok[0].isupper()):
+                    continue  # acronyms (PPA, NV) and names in running text
                 if aud.known(tok):
                     continue
                 sug, reason, conf = aud.suggest(tok)
