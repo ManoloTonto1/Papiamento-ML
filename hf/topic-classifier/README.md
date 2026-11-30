@@ -1,6 +1,6 @@
 ---
-# PUBLISHING BLOCKED: trained on 24ora.com articles (© Headlines Group, all rights reserved).
-# Do not upload until Headlines Group has given written permission. See hf/LICENSES.md.
+# PUBLISHING BLOCKED: trained on local news site articles (© the publisher, all rights reserved).
+# Do not upload until the publisher has given written permission. See hf/LICENSES.md.
 license: other
 license_name: pending-rights-clearance
 language:
@@ -93,7 +93,7 @@ labels): accuracy 89.2%, macro-F1 0.887.
 
 | source | license |
 |---|---|
-| 24ora.com news posts (titles, excerpts and body text) | © Headlines Group, all rights reserved. **Permission needed before release.** |
+| Local news site posts (titles, excerpts and body text) | © the publisher, all rights reserved. **Permission needed before release.** |
 | [SIB-200](https://huggingface.co/datasets/Davlan/sib200), Papiamento (evaluation only) | CC BY-SA 4.0 |
 
 A publishable alternative, if permission is not given: the SIB-200 topic classifier

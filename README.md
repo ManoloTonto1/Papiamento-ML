@@ -10,13 +10,50 @@ The MVP has these capabilities behind one Python class and one local demo app:
 | Capability | How it works (MVP) | Model |
 |---|---|---|
 | **Translation** eng ↔ pap | NLLB-200 fine-tuned on Papiamento pairs, both directions in one model | `checkpoints/mvp_translator` (falls back to `facebook/nllb-200-distilled-600M`) |
-| **Topic categorization** | Glot500 encoder fine-tuned on 24ora.com news categories (10 labels) | `checkpoints/mvp_topic` |
+| **Topic categorization** | Glot500 encoder fine-tuned on local news site categories (10 labels) | `checkpoints/mvp_topic` |
 | **Sentiment** | Translate pap → eng, then an off-the-shelf English sentiment model (positive / neutral / negative). No Papiamento sentiment data exists yet. | `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | **Search** (English or Papiamento queries) | Hybrid BM25 + dense retrieval over government, culture and news passages, fused with reciprocal rank fusion; English queries are also translated for the keyword side; results can be translated to English | `intfloat/multilingual-e5-base` (chosen by benchmark, below) |
 | **Spelling** | Curaçao/Bonaire → Aruban spelling. Native-speaker rulings in `data/rulings/native_rulings.tsv` come first (e.g. "sera conoci" stays); words already in the AB 2018 lexicon, acronyms and abbreviations are never changed; other words are converted (variant list, then spelling rules) only into a form that is in the lexicon. On by default for every eng→pap translation (`aruban_spelling=True`); the raw model output stays available | ARUBAGOV33 word lists |
 | **Words** | English ↔ Aruban Papiamento word lookup | ARUBAGOV33 lexicon |
 
-Roadmap: https://claude.ai/artifact/W4Sz3BvHxpSvpjyZRaRwK8
+Roadmap: [milestones and issues](https://github.com/ManoloTonto1/Papiamento-ML/milestones). Plan for the LLM phase: [`docs/llm-plan.md`](docs/llm-plan.md).
+
+## What changed in 2026
+
+The 2022 version was a Keras LSTM trained from scratch on about 800 sentence pairs (see [Legacy](#legacy-2022)).
+That is far too little data to learn a language from zero, so in 2026 the project was rebuilt around
+pretrained multilingual models and a much larger, cleaner Aruban dataset:
+
+1. **Fine-tune instead of training from scratch.** Meta's NLLB-200 (600M) already knows some Papiamento. It was
+   fine-tuned in stages: 200k mined pairs, filtered from 1M by dual cross-entropy scoring, then clean corpora plus
+   the original hand-made pairs. FLORES-200 pap→eng went from 43.8 to 49.1 BLEU.
+2. **Aruban spelling as a first-class goal.** Public Papiamento text is mostly Curaçao spelling (`ku`, `kon`, `wesu`).
+   A Curaçao→Aruban converter built on the official AB 2018 no. 68 word list (via the ARUBAGOV33 open data), plus
+   native-speaker rulings, converts output and training targets. Round 2b writes Aruban natively: 86% of its FLORES
+   output tokens are in the official lexicon, against 78% for the first model.
+3. **Fresh Aruban data.** New API-based scrapers ([papiamento-web-scraper](https://github.com/ManoloTonto1/papiamento-web-scraper))
+   for a local news site, gobierno.aw and the archive.org collections of the Biblioteca Nacional Aruba. Cleaned,
+   language-identified and deduplicated: 33k documents, 1.05M Aruban sentences, 23M words. A larger newspaper
+   download is in progress. Copyrighted text stays local and is never committed.
+4. **Honest evaluation.** The original test set is 97% single words, so FLORES-200 (sentence level), a
+   calendar-and-number check, an Aruban lexicon rate and SIB-200 were added. 23% of the original test items share a
+   side with a training pair, which is noted next to those scores.
+5. **More than translation.** Topic classification (Glot500), sentiment (via translation, a stopgap), hybrid
+   BM25 + embedding search over government, news and culture text, and word lookup, all behind one Python class
+   and a local demo app.
+6. **Release preparation.** Model and dataset cards, a license audit and a guarded upload script are in [`hf/`](hf/).
+   Releases wait on clean retrains and on permission from rights holders; see the milestones.
+
+What is still missing: a native-checked Aruban sentence test set, real Papiamento sentiment data, Dutch↔Papiamento
+translation, and the LLM phase. All of it is tracked in the issues.
+
+## Data files
+
+Data is not in git. `nmt/prepare_own_data.py` rebuilds `data/splits/{train,dev,test}.tsv` from `data.txt` and
+`test.txt`. FLORES-200 (`openlanguagedata/flores_plus`) and SIB-200 (`Davlan/sib200`) come from the Hugging Face Hub
+and are saved as `data/splits/flores_{dev,devtest}.tsv` and `data/splits/sib200_pap_{train,dev,test}.tsv`. Scraped
+corpora go to `data/raw/`, `data/processed/` and `data/mono/` (all git-ignored). The publishable Aruban pairs
+dataset will be released on Hugging Face (`hf/dataset/`).
 
 ## Setup
 
@@ -98,7 +135,7 @@ All scripts are in `nmt/` and run from the repo root. In order:
 
 | Step | Script | What it does |
 |---|---|---|
-| 1 | `../papiamento-web-scraper/*.py` | Scrape 24ora.com news, gobierno.aw pages and archive.org text into `data/raw/` |
+| 1 | `../papiamento-web-scraper/*.py` | Scrape a local news site, gobierno.aw pages and archive.org text into `data/raw/` |
 | 2 | `nmt/prepare_own_data.py` | Hand-made eng–pap pairs → `data/splits/{train,dev,test}.tsv` |
 | 3 | `nmt/align_gobierno.py` | Align gobierno.aw Papiamento pages with their English/Dutch twins → parallel pairs |
 | 4 | `nmt/build_aruba_lexicon.py` | eng–pap word pairs from the ARUBAGOV33 open dataset |
@@ -108,7 +145,7 @@ All scripts are in `nmt/` and run from the repo root. In order:
 | 8 | `nmt/train.py` | Fine-tune NLLB-200: stage 1 on filtered mined data, stage 2 on clean data |
 | 9 | `nmt/evaluate.py` | BLEU / chrF++ in both directions on a held-out test file |
 | 10 | `nmt/select_aruba_candidates.py` | Pick everyday Aruban sentences for a human-verified test set |
-| 11 | `nmt/train_classifier.py` | Topic classifier on 24ora.com categories → `checkpoints/mvp_topic` |
+| 11 | `nmt/train_classifier.py` | Topic classifier on local news site categories → `checkpoints/mvp_topic` |
 | 12 | `nmt/train_sib200.py` | SIB-200 Papiamento topic benchmark (separate head, standard labels) |
 | 13 | `nmt/sentiment.py --eval data/splits/sentiment_smoke.tsv` | Sentiment smoke test |
 | 14 | `nmt/embed_benchmark.py` | Pick the search embedding model (FLORES pap↔eng retrieval) |
@@ -126,7 +163,7 @@ spelling converter and lexicon lookup.
 | SIB-200 (`pap_Latn`) | Topic benchmark (zero-shot) | CC BY-SA 4.0 |
 | ARUBAGOV33/papiamento | Aruban lexicon, spelling variants, word list | CC BY 4.0, "Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento" |
 | gobierno.aw | Aligned parallel text, search index | Government website; used locally for research |
-| 24ora.com news | Topic classifier, monolingual text, app examples | Copyrighted news. **Local only** |
+| local news site | Topic classifier, monolingual text, app examples | Copyrighted news. **Local only** |
 | archive.org scans (newspapers, magazines) | Monolingual text | Mixed rights. **Local only** |
 
 **Never commit scraped news or newspaper text.** `data/raw/`, `data/processed/`, `data/mono/`,
@@ -174,16 +211,16 @@ output tokens in the AB 2018 lexicon 81.5 % → 85.2 %.
 ### Topic categorization (`nmt/train_classifier.py`)
 
 Model `checkpoints/mvp_topic` = **`cis-lmu/glot500-base`** (word embeddings frozen), fine-tuned 3 epochs on a
-**13,500-post snapshot** of 24ora.com (2023-01 to 2025-03). A retrain on all 31,934 posts (11 labels incl. Economia; `checkpoints/mvp_topic_full`) scored macro-F1 0.754 vs 0.757 for this model on the same 3,094-post shared test (2026-08-26..11-29), so this model was kept.
+**13,500-post snapshot** of a local news site (2023-01 to 2025-03). A retrain on all 31,934 posts (11 labels incl. Economia; `checkpoints/mvp_topic_full`) scored macro-F1 0.754 vs 0.757 for this model on the same 3,094-post shared test (2026-08-26..11-29), so this model was kept.
 Input: title + first 400 tokens. Split by date: train 11,385 posts up to 2024-12-31, dev 670,
 **test 1,340 (2025-01-27 to 2025-03-18)**. Glot500 and XLM-R tied on dev macro-F1 (0.8204 vs 0.8202); Glot500 was kept.
 
 Label set (10): Politica, Suceso, Deporte, Internacional (+ Region), Arte & Entretenimento (+ Carnaval),
-Den Perspectiva (opinion), Corte, Obituario, Loteria, and **Local** (24ora's catch-all, used only when no topical
+Den Perspectiva (opinion), Corte, Obituario, Loteria, and **Local** (the site's catch-all, used only when no topical
 category applies; capped at 4,000 in train). Featured, Video and Uncategorized are ignored; Economia (16 posts in
 the snapshot) was dropped as too rare. A post with several topical categories gets the rarest one.
 
-| 24ora test (n=1,340) | `glot500-base` (chosen) | `xlm-roberta-base` |
+| News test (n=1,340) | `glot500-base` (chosen) | `xlm-roberta-base` |
 |---|---|---|
 | Accuracy (majority class "Local": 0.595) | **0.778** | 0.765 |
 | Macro-F1, 10 labels | **0.750** | 0.724 |
@@ -195,7 +232,7 @@ this is label noise in the source categories. Per-class report and confusion mat
 
 | SIB-200 Papiamento (`pap_Latn`, Curaçao spelling) | `glot500-base` | `xlm-roberta-base` |
 |---|---|---|
-| 24ora model, zero-shot on the 3 shared labels (politics, sports, entertainment; n=74, chance 0.33), accuracy | 0.892 | 0.770 |
+| News model, zero-shot on the 3 shared labels (politics, sports, entertainment; n=74, chance 0.33), accuracy | 0.892 | 0.770 |
 | Fine-tuned on SIB-200 train, 7 labels (n=204, `nmt/train_sib200.py`), accuracy / macro-F1 | **0.833 / 0.819** | 0.814 / 0.809 |
 
 ### Search embedding model (`nmt/embed_benchmark.py`)
@@ -211,8 +248,8 @@ ranks the models for cross-lingual alignment; it is not a search-quality score.
 | `sentence-transformers/LaBSE` | 0.992 | 0.977 | 472 | 768 | 44 |
 | `BAAI/bge-m3` | 0.980 | 0.967 | 568 | 1024 | 11 |
 
-Index (docs v2, 2026-11-30, full 24ora): **122,332 passages from 32,719 documents**: news 64,023 (all 31.9k
-24ora posts plus archive.org newspapers), government 30,912 (all Papiamento gobierno.aw pages plus archive.org
+Index (docs v2, 2026-11-30, full news scrape): **122,332 passages from 32,719 documents**: news 64,023 (all 31.9k
+news posts plus archive.org newspapers), government 30,912 (all Papiamento gobierno.aw pages plus archive.org
 government records), culture 19,094, education 4,515, religion 2,578, other 1,210. The incremental rebuild reused
 43,262 embeddings and embedded 79,070 new passages in 265 s on the GPU.
 

@@ -84,7 +84,7 @@ Cloud prices: [RunPod](https://www.runpod.io/pricing) pages disagree. A100 is ab
 ## 5. Licensing and the commercial option
 
 - Base: Apache-2.0 (Qwen3.5, Gemma 4, Ministral 3) allows commercial use. Gemma 4 moved to Apache-2.0; Gemma 3 used the custom Gemma licence, so do not use Gemma 3.
-- The existing audit in `hf/LICENSES.md` already flags 24ora.com and gobierno.aw as copyrighted. If a **public or commercial** model is trained on them, the weights carry that risk. Keep them in the local-only line, or ask Headlines Group and BUVO in writing.
+- The existing audit in `hf/LICENSES.md` already flags a local news site and gobierno.aw as copyrighted. If a **public or commercial** model is trained on them, the weights carry that risk. Keep them in the local-only line, or ask the publisher and BUVO in writing.
 - The clean line uses: ARUBAGOV33 (CC BY 4.0, CC0), your own pairs once you confirm ownership, Tatoeba, translatewiki, law texts, and Claude-written data.
 - **Check Anthropic's terms before training on Claude outputs.** The commercial terms restrict using outputs to build competing AI models. I did not verify the current wording; confirm that a Papiamento assistant is in scope. This is the biggest open licence question, and it is bigger than the base-model choice.
 

@@ -71,7 +71,7 @@ These were used in the project but are not ours to redistribute:
 - **Mined NLLB bitext from OPUS:** ODC-By, but bound by the terms of the original web pages.
 - **QED subtitles:** research-only licence.
 - **gobierno.aw pages:** all rights reserved except law texts.
-- **24ora.com news:** © Headlines Group.
+- **local news site:** © the publisher.
 - **Newspaper and archive OCR text,** and the search index built from them.
 - **FLORES-200 and SIB-200:** CC BY-SA 4.0. Get them from the upstream sources.
 

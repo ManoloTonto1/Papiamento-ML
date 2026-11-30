@@ -23,7 +23,7 @@ or "ask".
 | wikimedia (OPUS) | stage 2 | "License: CC-BY-SA 4.0" | https://opus.nlpl.eu/wikimedia/corpus/version/wikimedia | OK for training; don't redistribute the text (share-alike would apply) |
 | **QED (OPUS)** | stage 2: 22 of 6,821 rows; therefore in BOTH translators | "The QED Corpus is made public for RESEARCH purpose only … Copyright Qatar Computing Research Institute. All rights reserved." | https://opus.nlpl.eu/QED/corpus/version/QED , `data/raw/opus/QED/LICENSE` | **BLOCKER** for public weights: a public CC-BY-NC model is wider than "research only". Retrain without it. |
 | **gobierno.aw pap–en pairs** | round2b (554 pairs, x2) | "no ta exisiti libertad di copiamento, cu excepcion di textonan di lei; tur derecho di autor … ta keda reserva" and the user "no mag di … copia, cambia of plama e informacion aki" | https://www.gobierno.aw/copyright | **BLOCKER** for the en2pap weights and never redistribute. Retrain without it, or ask BUVO (buvo@aruba.gov.aw) for permission. Law texts are exempt. |
-| **24ora.com news** | topic classifier (13,500 posts) | footer: "© Headlines Group" (no reuse licence found) | https://24ora.com | **BLOCKER** for the topic model; never redistribute the text. Needs written permission from Headlines Group. |
+| **local news site** | topic classifier (13,500 posts) | footer: "© the publisher" (no reuse licence found) | (withheld until asked) | **BLOCKER** for the topic model; never redistribute the text. Needs written permission from the publisher. |
 | Papiamento Open Data (ARUBAGOV33) | AB 2018 lexicon, calendar/numbers, spelling converter | "The data is licensed under CC BY 4.0" (prompts: CC0) | https://github.com/ARUBAGOV33/papiamento , `data/raw/arubagov33/README.md` | OK, attribution: "Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento, CC BY 4.0" |
 | AB 2018 no. 68 (law) | basis of the above | law text, which gobierno.aw explicitly exempts from copyright | https://archive.org/details/DWJZ-AB2018No.68 | OK |
 | FLORES-200 / FLORES+ | evaluation only | CC-BY-SA-4.0 (HF license tag on both openlanguagedata/flores_plus and facebook/flores; the GitHub README returned 503) | https://huggingface.co/datasets/openlanguagedata/flores_plus , https://huggingface.co/datasets/facebook/flores | OK to report scores; don't re-upload (point to upstream) |
@@ -38,7 +38,7 @@ or "ask".
 |---|---|---|---|
 | en2pap translator (`checkpoints/round2b/final`) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **blocked**: QED + gobierno.aw in training. Fix: retrain stage 2 and round 2b without both (~35 min GPU). |
 | pap2en translator (`checkpoints/mvp_translator`) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **blocked**: 22 QED rows in stage 2. Fix: retrain stage 2 without QED (~13 min GPU). |
-| topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | n/a until cleared | **blocked**: 24ora © Headlines Group. Alternative: the SIB-200 classifier (CC-BY-SA-4.0). |
+| topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | n/a until cleared | **blocked**: news site © the publisher. Alternative: the SIB-200 classifier (CC-BY-SA-4.0). |
 | dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready** once the author confirms ownership and licence of the own pairs |
 
 Also note: the models were fine-tuned on CC-BY-SA text (wikimedia). The common reading is that model weights are
