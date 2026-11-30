@@ -31,15 +31,30 @@ model [`<hf-user>/nllb-600m-papiamento-aruba-en2pap`](https://huggingface.co/<hf
 
 ## Usage
 
+Tested on CPU with `transformers` 5.24 (outputs below are copied from that run):
+
 ```python
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 repo = "<hf-user>/nllb-600m-papiamento-aruba-pap2en"
 tok = AutoTokenizer.from_pretrained(repo, src_lang="pap_Latn")
 model = AutoModelForSeq2SeqLM.from_pretrained(repo)
-batch = tok(["Bon dia, con ta bai?"], return_tensors="pt")
+batch = tok(["Bon dia, con ta bai?", "E reunion ta diaranson mainta na Oranjestad."], return_tensors="pt", padding=True)
 out = model.generate(**batch, forced_bos_token_id=tok.convert_tokens_to_ids("eng_Latn"), num_beams=4, max_length=256)
-print(tok.batch_decode(out, skip_special_tokens=True))  # ['Good morning, how are you?']
+print(tok.batch_decode(out, skip_special_tokens=True))
+# ['Good morning, how are you?', 'The meeting is on Wednesday morning in Oranjestad.']
+```
+
+The `forced_bos_token_id` for `eng_Latn` is required. Both Aruban (*cu, y, -cion*) and Curaçao (*ku, i, -shon*)
+spelling are accepted as input.
+
+Command line, from a clone of the project repository (one line in, one line out):
+
+```bash
+git clone https://github.com/ManoloTonto1/Papiamento-ML
+echo "Bon dia, con ta bai?" | python Papiamento-ML/nmt/translate_cli.py \
+    --model <hf-user>/nllb-600m-papiamento-aruba-pap2en --src pap --tgt eng
+# Good morning, how are you?
 ```
 
 ## Intended use and limits
@@ -53,11 +68,13 @@ Both directions are trained in one model, with the 256k-token embedding frozen (
 
 1. **Stage 1:** NLLB mined English–Papiamento bitext from OPUS. Of the top 1M pairs, we kept the best
    200k by dual conditional cross-entropy and trained 6,000 steps (about 96k pairs, lr 1e-4).
-2. **Stage 2:** 3 epochs at lr 3e-5; the best checkpoint by dev loss was at step 400, about 0.9 epochs. Data:
+2. **Stage 2:** 3 epochs at lr 3e-5; the best checkpoint by dev loss was at step 400 (dev loss 1.398), about
+   0.9 epochs. Data:
    - Tatoeba, translatewiki and Wikimedia pairs from OPUS;
    - 391 hand-made Aruban word and phrase pairs from the author, oversampled 10x.
 
-Stage 1 helps on sentences: FLORES pap→eng goes from 48.3 BLEU (stage 2 from base) to 49.1 BLEU.
+In a development comparison, starting stage 2 from stage 1 instead of from the base model helped on
+sentences: FLORES pap→eng 49.1 vs 48.3 BLEU. That comparison was run before the QED rows were removed.
 
 ## Evaluation
 
@@ -69,31 +86,30 @@ Scores are BLEU / chrF++ from sacreBLEU, with beam search 4.
 |---|---|---|
 | NLLB-600M zero-shot | 43.8 / 65.1 | 25.5 / 51.0 |
 | stage 1 only | 48.8 / 69.5 | 23.6 / 50.5 |
-| stage 2 from base (no stage 1) | 48.3 / 68.9 | 25.5 / 50.8 |
-| **this model** | **49.1 / 69.4** | 26.0 / 52.2 |
+| **this model** | **49.4 / 69.6** | **26.1 / 52.4** |
 
 **Author's own word-level test** (300 items, 96% are 1–3 words). "norm" means lowercased with punctuation removed.
 
 | model | pap→eng | pap→eng norm | pap→eng exact | eng→pap |
 |---|---|---|---|---|
 | zero-shot | 12.8 / 42.7 | 12.6 / 42.9 | 18.0% | 15.8 / 37.2 |
-| **this model** | **26.5 / 48.3** | **25.8 / 49.0** | **38.3%** | 25.7 / 46.2 |
+| **this model** | **24.5 / 48.7** | **24.6 / 49.6** | **38.7%** | 27.2 / 45.4 |
 
-Split by item length, pap→eng: 18.5 / 47.7 on ≤3 words (n=289) and 26.1 / 53.3 on >3 words (n=11).
+Split by item length, pap→eng: 17.3 / 48.5 on ≤3 words (n=289) and 25.5 / 53.7 on >3 words (n=11).
 
 Caveat: the author's split is word-level. 103 of the 391 training pairs share one side with a dev or test item
 (never the identical pair). That affects 69 of the 300 test items (23%), so these scores are somewhat optimistic.
 
 For eng→pap scores, the calendar/number check and the Aruban lexicon rate, see the en2pap model card. This
-model's eng→pap output is only 78–82% AB 2018 vocabulary.
+model's eng→pap output is only 79–80% AB 2018 vocabulary.
 
 ## Known weak spots
 
-- **Single words are ambiguous.** Without context the model often picks a valid but different sense
-  (*cohe* → "coat"; *baratiljo* → "barley").
-- **Archaic or rare Aruban words get calqued** (*aparato pa saca portret* → "portrait removal apparatus"
-  instead of "camera").
-- **Long multi-sentence inputs** can drop a trailing sentence.
+- **Single words are ambiguous.** Without context the model often picks a valid but different sense, or copies
+  the word: *baratiljo* → "barley" (bargain), *grita* → "scream" (bleat), *cohe* → "cohe" (catch).
+- **Rare Aruban words get paraphrased** rather than translated (*aparato pa saca portret* → "device for taking
+  portraits" instead of "camera").
+- **Long multi-sentence inputs** can drop a trailing sentence; translate one sentence at a time.
 - **eng→pap is not recommended with this model.** It writes Curaçao weekday and month spellings and sometimes
   the wrong weekday (FLORES "On Monday" → *Diahuebs*, which is Thursday).
 
@@ -111,8 +127,13 @@ FLORES-200 was used only for evaluation. The AB 2018 tables
 ([Papiamento Open Data](https://github.com/ARUBAGOV33/papiamento), CC BY 4.0) were used only for the lexicon-rate
 metric.
 
-<!-- RELEASE BLOCKER: the current checkpoint's stage 2 also contained 22 QED pairs (research-only licence).
-Retrain stage 2 without them before publishing; see hf/LICENSES.md. Delete this comment afterwards. -->
+Not used: QED subtitles (research-only licence) and the pages we collected from gobierno.aw (all rights
+reserved). The NLLB web crawl used in stage 1 does include about 190 sentences from gobierno.aw, as does the
+NLLB base model's own training data.
+
+<!-- RELEASE DECISION NEEDED (not a hard blocker): QED is gone (verified: 0 matching rows). What remains is the
+incidental web-crawl overlap in stage 1 (about 190 rows matching gobierno.aw sentences), which the NLLB base model
+shares. Delete this comment once the owner accepts that, or retrain stage 1 without those rows. See hf/LICENSES.md. -->
 
 ## Citation
 

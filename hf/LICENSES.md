@@ -36,10 +36,24 @@ or "ask".
 
 | artifact | proposed repo | licence | status |
 |---|---|---|---|
-| en2pap translator (`checkpoints/round2b/final`) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **blocked**: QED + gobierno.aw in training. Fix: retrain stage 2 and round 2b without both (~35 min GPU). |
-| pap2en translator (`checkpoints/mvp_translator`) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **blocked**: 22 QED rows in stage 2. Fix: retrain stage 2 without QED (~13 min GPU). |
+| en2pap translator (`checkpoints/release_en2pap/final_epoch1`; the app keeps using round2b privately) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **decision needed**: retrained without QED and without the gobierno.aw pairs we collected (verified 0 rows; 19 more NLLB-crawl rows matching known gobierno.aw sentences were also removed from its mix). Residual: stage 1 (shared by both models) holds ~190 NLLB-crawl rows matching gobierno.aw sentences. |
+| pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **decision needed**: stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
+| SIB-200 topic classifier (`checkpoints/sib200_glot500-base`) | `<hf-user>/glot500-papiamento-sib200-topic` | cc-by-sa-4.0 | **ready** (SIB-200 CC-BY-SA-4.0 + glot500-base Apache-2.0) |
 | topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | n/a until cleared | **blocked**: news site © the publisher. Alternative: the SIB-200 classifier (CC-BY-SA-4.0). |
 | dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready** once the author confirms ownership and licence of the own pairs |
 
 Also note: the models were fine-tuned on CC-BY-SA text (wikimedia). The common reading is that model weights are
 not an adaptation of the training text, so share-alike does not carry over. We still attribute it in the cards.
+
+## Stage-1 web-crawl overlap (owner decision)
+
+The NLLB mined corpus is a web crawl, and it contains sentences from gobierno.aw. Of the 200k scored stage-1
+pairs, 191 match a gobierno.aw sentence we know of (386 of the raw top 1M). Stage-1 checkpoint-6000 saw roughly
+half of them, and both release models build on that checkpoint. This is the same crawl Meta used to train the
+NLLB-200 base model, which is published under CC-BY-NC-4.0. The OPUS/AllenAI terms (ODC-By, "bound to the
+respective Terms of Use … of the original source") cover it in the same way as for any model trained on NLLB data.
+
+Options:
+(a) accept it, as every NLLB-200 fine-tune does, and set the translator targets in `upload.py` to "ready"; or
+(b) retrain stage 1 without the matching rows (~1.5 h GPU) and redo stage 2 and the Aruban round (~30 min).
+    Only sentences we have seen on gobierno.aw can be matched, so (b) reduces the overlap but cannot prove it is gone.

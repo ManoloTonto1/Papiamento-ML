@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--out", default="round2.tsv")
     ap.add_argument("--weekday_filter", action="store_true",
                     help="drop stage1_aw rows whose English names a weekday the Papiamento side omits or changes")
+    ap.add_argument("--stage2", default="stage2_aw.tsv", help="stage-2 file in data/processed (e.g. stage2_aw_clean.tsv)")
+    ap.add_argument("--no_gobierno", action="store_true", help="leave out gobierno.aw pairs (all rights reserved)")
     args = ap.parse_args()
     guard = set()
     for name in ("dev", "test", "flores_dev", "flores_devtest"):
@@ -54,11 +56,11 @@ def main():
             check.append((aw[0], aw[1], "HELDOUT" if aw[0] in HELDOUT else "SEEN"))
             if aw[0] in HELDOUT:
                 continue
-        if src == "gobierno" and (raw[0], raw[1]) in worst:
+        if src == "gobierno" and (args.no_gobierno or (raw[0], raw[1]) in worst):
             continue
         if src in parts:
             parts[src].append((aw[0], aw[1]))
-    parts["stage2_aw"] = [(r[0], r[1]) for r in tsv(P / "stage2_aw.tsv")]
+    parts["stage2_aw"] = [(r[0], r[1]) for r in tsv(P / args.stage2)]
     s1 = [(r[0], r[1]) for r in tsv(P / "stage1_aw.tsv")]
     if args.weekday_filter:
         n0 = len(s1)
