@@ -362,7 +362,7 @@ def para_ok(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", nargs="+", default=["news_24ora", "gobierno_aw", "archive_aruba", "archive_more"])
+    ap.add_argument("--sources", nargs="+", default=["news_24ora", "gobierno_aw", "archive_aruba", "archive_more", "archive_news"])
     ap.add_argument("--no-minhash", action="store_true")
     ap.add_argument("--lid-threshold", type=float, default=0.5)
     args = ap.parse_args()
@@ -384,6 +384,8 @@ def main():
     docs_out = []  # (label, meta, paragraphs)
     exact, grams = held_out_keys()
     seen_paras = set()
+    docs_dropped = collections.defaultdict(collections.Counter)  # source -> reason -> documents
+    para_words = collections.defaultdict(collections.Counter)  # source -> paragraph language -> words
 
     for n, (doc, meta, paras, raw_words) in enumerate(load_documents(sources), 1):
         src = meta["source"]
@@ -395,26 +397,46 @@ def main():
 
         # document-level text (for LLM continued pretraining): paragraphs that are clean, Papiamento, new, not held out
         cand = [p for p in paras if para_ok(p)]
+        para_words[src]["ocr_garbage"] += sum(len(p.split()) for p in paras) - sum(len(p.split()) for p in cand)
         doc_paras = []
+        n_dup = n_lang = 0
         whole_page = src == "gobierno_aw"  # keep government pages whole for search: drop only clear Dutch/English blocks
         for p, (lab, prob) in zip(cand, is_pap(cand)):
             key = letters_key(p)
+            nw = len(p.split())
+            para_words[src][lab if lab in ("pap_Latn", "nld_Latn", "eng_Latn", "spa_Latn") else "other_lang"] += nw
             if overlaps_held_out(p, exact, grams):
                 continue
             if whole_page:
-                if lab in ("nld_Latn", "eng_Latn", "spa_Latn") and prob >= 0.9 and len(p.split()) >= 4:
+                if lab in ("nld_Latn", "eng_Latn", "spa_Latn") and prob >= 0.9 and nw >= 4:
+                    n_lang += nw
                     continue
                 doc_paras.append(p)
                 continue
             if lab != "pap_Latn" or prob < args.lid_threshold:
+                n_lang += nw
                 continue
             if len(key) > 40 and key in seen_paras:
+                n_dup += nw
                 continue
             seen_paras.add(key)
             doc_paras.append(p)
-        if sum(len(p.split()) for p in doc_paras) >= (10 if whole_page else 30):
+        kept_words = sum(len(p.split()) for p in doc_paras)
+        if kept_words >= (10 if whole_page else 30):
             # government pages are Aruban by origin; unmarked/mixed pages still go to docs_aw for search
             docs_out.append(("aw" if whole_page and dl in ("unk", "mixed") else dl, meta, doc_paras))
+        else:  # why the document was dropped: its largest loss
+            if not paras or not any(p.split() for p in paras):
+                why = "empty"
+            elif not cand:
+                why = "ocr_garbage"
+            elif n_lang >= max(n_dup, kept_words):
+                why = "not_papiamento"
+            elif n_dup > kept_words:
+                why = "duplicate_paragraphs"
+            else:
+                why = "too_short"
+            docs_dropped[src][why] += 1
 
         good = []
         for s in sents:
@@ -491,6 +513,10 @@ def main():
         "final_by_source": {src: {l: {"sentences": v[0], "words": v[1]} for l, v in d.items()} for src, d in by_src.items()},
         "docs_files": {k: {"docs": v[0], "words": v[1]} for k, v in doc_stats.items()},
         "docs_by_domain": dict(sorted(dom_stats.items())),
+        "documents_by_source": dict(collections.Counter(k.split("/")[0] for k in doc_labels)),
+        "docs_written_by_source": dict(collections.Counter(m["source"] for _, m, _ in docs_out)),
+        "docs_dropped_by_source": {k: dict(v) for k, v in docs_dropped.items()},
+        "paragraph_words_by_language": {k: dict(v) for k, v in para_words.items()},
     }
     (OUT / "stats.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("steps", "final_by_source", "docs_files", "docs_by_domain")}, indent=1))
