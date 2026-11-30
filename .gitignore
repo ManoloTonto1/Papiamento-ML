@@ -1,3 +1,25 @@
 downloads/
 node_modules/
 src/upload/Firebase.js
+
+# ML pipeline artifacts
+checkpoints/
+data/raw/
+data/processed/
+.venv/
+data/mono/
+models/
+data/index/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Sentences copied from copyrighted news (local news site): keep local
+data/splits/aruba_sent_candidates*
+data/feedback/
+data/claude_pairs/
+
+# Dataset files: released on Hugging Face, not in git
+data/splits/
+hf/dataset/data/

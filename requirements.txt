@@ -1,0 +1,21 @@
+# Papiamento-ML MVP (Python 3.11+). Install torch for your CUDA version first if needed, e.g.
+#   uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cu132
+torch>=2.15
+transformers>=5.24
+accelerate>=1.16
+sentencepiece>=0.2
+protobuf  # needed to load the Glot500 sentencepiece tokenizer
+datasets>=5.2
+sacrebleu>=2.6
+scikit-learn>=1.9
+numpy
+pandas
+gradio>=6.32
+gradio_client>=2.7
+sentence-transformers>=6.3
+rank_bm25>=0.2
+# data collection and cleaning (nmt/clean_mono.py, nmt/align_gobierno.py, scrapers)
+requests
+beautifulsoup4
+fasttext-wheel
+datasketch
