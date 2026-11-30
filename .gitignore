@@ -18,3 +18,4 @@ __pycache__/
 # Sentences copied from copyrighted news (24ora): keep local
 data/splits/aruba_sent_candidates*
 data/feedback/
+data/claude_pairs/
