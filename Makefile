@@ -1,5 +1,6 @@
 # Run the published Papiamento (Aruba) translators.
 #
+#   make translate                                    # interactive, detects English or Papiamento
 #   make en2pap                                       # interactive: type a sentence, get the translation
 #   make en2pap TEXT="The office is closed on Saturday."
 #   make pap2en TEXT="E oficina ta cera riba diasabra."
@@ -26,10 +27,13 @@ else ifneq ($(IN),)
 endif
 OUT_ARG := $(if $(OUT),-o $(OUT))
 
-.PHONY: help en2pap pap2en setup test
+.PHONY: help translate en2pap pap2en setup test
 
 help:
-	@sed -n '2,9p' Makefile | sed 's/^# \{0,1\}//'
+	@sed -n '2,10p' Makefile | sed 's/^# \{0,1\}//'
+
+translate:
+	@HF_HUB_DISABLE_PROGRESS_BARS=1 TRANSFORMERS_VERBOSITY=error TQDM_DISABLE=1 $(PYTHON) nmt/translate_chat.py --en2pap $(EN2PAP) --pap2en $(PAP2EN)
 
 en2pap:
 	@$(SRC) $(CLI) --model $(EN2PAP) --src eng --tgt pap --aruban_spelling $(IN_ARG) $(OUT_ARG)
