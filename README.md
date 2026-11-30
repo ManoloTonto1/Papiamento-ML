@@ -16,7 +16,7 @@ The MVP has these capabilities behind one Python class and one local demo app:
 | **Spelling** | Curaçao/Bonaire → Aruban spelling. Native-speaker rulings in `data/rulings/native_rulings.tsv` come first (e.g. "sera conoci" stays); words already in the AB 2018 lexicon, acronyms and abbreviations are never changed; other words are converted (variant list, then spelling rules) only into a form that is in the lexicon. On by default for every eng→pap translation (`aruban_spelling=True`); the raw model output stays available | ARUBAGOV33 word lists |
 | **Words** | English ↔ Aruban Papiamento word lookup | ARUBAGOV33 lexicon |
 
-Roadmap: [milestones and issues](https://github.com/ManoloTonto1/Papiamento-ML/milestones). Plan for the LLM phase: [`docs/llm-plan.md`](docs/llm-plan.md).
+Roadmap: [milestones and issues](https://github.com/ManoloTonto1/Papiamento-ML/milestones). Architecture: [`docs/architecture.md`](docs/architecture.md). Plan for the LLM phase: [`docs/llm-plan.md`](docs/llm-plan.md).
 
 ## What changed in 2026
 
