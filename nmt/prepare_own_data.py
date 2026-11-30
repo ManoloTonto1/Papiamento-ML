@@ -7,7 +7,7 @@ import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "data.txt", ROOT / "test.txt"]
+SOURCES = [ROOT / "legacy" / "data.txt", ROOT / "legacy" / "test.txt"]
 OUT = ROOT / "data" / "splits"
 DEV, TEST = 100, 300
 

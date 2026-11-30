@@ -49,8 +49,8 @@ translation, and the LLM phase. All of it is tracked in the issues.
 
 ## Data files
 
-Data is not in git. `nmt/prepare_own_data.py` rebuilds `data/splits/{train,dev,test}.tsv` from `data.txt` and
-`test.txt`. FLORES-200 (`openlanguagedata/flores_plus`) and SIB-200 (`Davlan/sib200`) come from the Hugging Face Hub
+Data is not in git. `nmt/prepare_own_data.py` rebuilds `data/splits/{train,dev,test}.tsv` from `legacy/data.txt` and
+`legacy/test.txt` (the 2022 pairs; low quality, kept as a legacy metric only and not released). FLORES-200 (`openlanguagedata/flores_plus`) and SIB-200 (`Davlan/sib200`) come from the Hugging Face Hub
 and are saved as `data/splits/flores_{dev,devtest}.tsv` and `data/splits/sib200_pap_{train,dev,test}.tsv`. Scraped
 corpora go to `data/raw/`, `data/processed/` and `data/mono/` (all git-ignored). The publishable Aruban pairs
 dataset will be released on Hugging Face (`hf/dataset/`).
@@ -275,12 +275,7 @@ stay", `e lus a bay` → "the light came on") without changing the sentiment; `m
 
 ## Legacy (2022)
 
-The first version of this repo (2022) was a Keras LSTM encoder–decoder following
+The first version of this repo (2022) was a Keras LSTM encoder–decoder trained from scratch, following
 [this tutorial](https://machinelearningmastery.com/develop-neural-machine-translation-system-keras/).
-Its files are kept for reference but are not part of the MVP:
-
-- `src/1_dataCleaner.py`, `src/2_datasetreduction.py`, `src/3_neuraltranslationmodel.py`, `src/4_evaluate.py`,
-  `src/user_input_test.py`, `src/datashaver.py`, `src/pdf-to-txt.py`
-- `model.h5`, `model.png`, `english-papiamento*.pkl`
-- word lists and raw text: `papiamento_dictionar.txt`, `papiamento_words.txt`, `vocabulario.txt`, `data.txt`, `sample.txt`, `batch1.txt`, `test.txt`
-- `src/upload/` and `package.json`: a small Node.js Firebase uploader
+Everything from that version now lives in [`legacy/`](legacy/) and is kept for reference only. See
+[`legacy/README.md`](legacy/README.md).
