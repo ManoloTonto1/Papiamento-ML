@@ -4,6 +4,7 @@ torch>=2.15
 transformers>=5.24
 accelerate>=1.16
 sentencepiece>=0.2
+protobuf  # needed to load the Glot500 sentencepiece tokenizer
 datasets>=5.2
 sacrebleu>=2.6
 scikit-learn>=1.9

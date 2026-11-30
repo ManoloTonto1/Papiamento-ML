@@ -10,7 +10,7 @@ The MVP has these capabilities behind one Python class and one local demo app:
 | Capability | How it works (MVP) | Model |
 |---|---|---|
 | **Translation** eng ↔ pap | NLLB-200 fine-tuned on Papiamento pairs, both directions in one model | `checkpoints/mvp_translator` (falls back to `facebook/nllb-200-distilled-600M`) |
-| **Topic categorization** | XLM-R / Glot500 encoder fine-tuned on 24ora.com news categories | `checkpoints/mvp_topic` |
+| **Topic categorization** | Glot500 encoder fine-tuned on 24ora.com news categories (10 labels) | `checkpoints/mvp_topic` |
 | **Sentiment** | Translate pap → eng, then an off-the-shelf English sentiment model (positive / neutral / negative). No Papiamento sentiment data exists yet. | `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | **Search** (English or Papiamento queries) | Hybrid BM25 + dense retrieval over government, culture and news passages, fused with reciprocal rank fusion; English queries are also translated for the keyword side; results can be translated to English | `intfloat/multilingual-e5-base` (chosen by benchmark, below) |
 | **Spelling** | Curaçao/Bonaire → Aruban spelling. Words already in the AB 2018 lexicon are never changed; other words are converted (variant list, then spelling rules) only into a form that is in the lexicon. On by default for every eng→pap translation (`aruban_spelling=True`); the raw model output stays available | ARUBAGOV33 word lists |
@@ -132,9 +132,17 @@ Numbers below are on held-out data the models never saw in training.
 
 | Model | Test set | pap→eng BLEU / chrF++ | eng→pap BLEU / chrF++ |
 |---|---|---|---|
-| `facebook/nllb-200-distilled-600M` (base) | own test (`data/splits/test.tsv`) | _TBD_ | _TBD_ |
-| `checkpoints/mvp_translator` | own test | _TBD_ | _TBD_ |
-| `checkpoints/mvp_translator` | FLORES-200 devtest | _TBD_ | _TBD_ |
+| `facebook/nllb-200-distilled-600M` (base) | own test (`data/splits/test.tsv`) | 12.8 / 42.7 | 15.8 / 37.2 |
+| `checkpoints/mvp_translator` | own test | 26.5 / 48.3 | 25.7 / 46.2 |
+| `facebook/nllb-200-distilled-600M` (base) | FLORES-200 devtest | 43.8 / 65.1 | 25.5 / 51.0 |
+| `checkpoints/mvp_translator` | FLORES-200 devtest | 49.1 / 69.4 | 26.0 / 52.2 |
+
+The own test set is 300 items, 97% of them one to three words, so read it as a word-level check. FLORES-200
+devtest (1,012 sentences) is the sentence-level test, but its Papiamento references use Curaçao spelling: the
+fine-tuned model writes Aruban spelling (*cu*, *y*, *investigacion*), which lowers its eng→pap score there.
+`checkpoints/mvp_translator` is NLLB-200-distilled-600M fine-tuned on 200k filtered mined pairs (stage 1,
+checkpoint at step 6,000), then on clean corpora plus the own pairs (stage 2). All runs are in
+`checkpoints/eval_all.log`.
 
 Effect of the Aruban spelling converter on eng→pap output (`checkpoints/mvp_translator`, own Aruban test set,
 measured by pap-trainer, details in `checkpoints/aruban_rate.txt`): BLEU 25.7 → 33.8, chrF++ 46.2 → 49.0, share of
@@ -142,7 +150,30 @@ output tokens in the AB 2018 lexicon 81.5 % → 85.2 %.
 
 ### Topic categorization (`nmt/train_classifier.py`)
 
-TOPIC_RESULTS_PLACEHOLDER
+Model `checkpoints/mvp_topic` = **`cis-lmu/glot500-base`** (word embeddings frozen), fine-tuned 3 epochs on a
+**13,500-post snapshot** of 24ora.com (2023-01 to 2025-03; the full scrape is ~32k posts, retrain pending).
+Input: title + first 400 tokens. Split by date: train 11,385 posts up to 2024-12-31, dev 670,
+**test 1,340 (2025-01-27 to 2025-03-18)**. Glot500 and XLM-R tied on dev macro-F1 (0.8204 vs 0.8202); Glot500 was kept.
+
+Label set (10): Politica, Suceso, Deporte, Internacional (+ Region), Arte & Entretenimento (+ Carnaval),
+Den Perspectiva (opinion), Corte, Obituario, Loteria, and **Local** (24ora's catch-all, used only when no topical
+category applies; capped at 4,000 in train). Featured, Video and Uncategorized are ignored; Economia (16 posts in
+the snapshot) was dropped as too rare. A post with several topical categories gets the rarest one.
+
+| 24ora test (n=1,340) | `glot500-base` (chosen) | `xlm-roberta-base` |
+|---|---|---|
+| Accuracy (majority class "Local": 0.595) | **0.778** | 0.765 |
+| Macro-F1, 10 labels | **0.750** | 0.724 |
+| Macro-F1 without Obituario and Loteria (near-template text, F1 ≈ 0.95–1.0) | **0.694** | 0.663 |
+
+Most errors involve the catch-all: 107 "Local" posts predicted Politica, 34 Suceso, 33 Arte & Entretenimento;
+Internacional has low recall (0.29, often predicted Local). Many "Local" posts are topically political, so part of
+this is label noise in the source categories. Per-class report and confusion matrix: `checkpoints/mvp_topic/metrics.json`.
+
+| SIB-200 Papiamento (`pap_Latn`, Curaçao spelling) | `glot500-base` | `xlm-roberta-base` |
+|---|---|---|
+| 24ora model, zero-shot on the 3 shared labels (politics, sports, entertainment; n=74, chance 0.33), accuracy | 0.892 | 0.770 |
+| Fine-tuned on SIB-200 train, 7 labels (n=204, `nmt/train_sib200.py`), accuracy / macro-F1 | **0.833 / 0.819** | 0.814 / 0.809 |
 
 ### Search embedding model (`nmt/embed_benchmark.py`)
 
@@ -157,7 +188,13 @@ ranks the models for cross-lingual alignment; it is not a search-quality score.
 | `sentence-transformers/LaBSE` | 0.992 | 0.977 | 472 | 768 | 44 |
 | `BAAI/bge-m3` | 0.980 | 0.967 | 568 | 1024 | 11 |
 
-Index size: SEARCH_INDEX_PLACEHOLDER
+Index (docs v1, 2026-11-30): **44,352 passages from 13,097 documents**: news 24,534 (24ora, ~25 % of the archive so
+far, plus archive.org newspapers), culture 9,843, government 5,571 (all 934 Papiamento gobierno.aw pages plus
+archive.org government records), education 4,285, religion 89, other 30. Embedding took 126 s on the GPU
+(about 1.5 h on the CPU); rebuilds only embed new or changed passages.
+
+Search tips: "Government services (gobierno.aw)" restricts results to current government pages. Without it,
+long OCR scans (1970s island-council minutes, magazines) can outrank them on keyword matches.
 
 ### Sentiment (smoke test, not a benchmark)
 
