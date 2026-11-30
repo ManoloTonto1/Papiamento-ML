@@ -88,7 +88,7 @@ Scores are BLEU / chrF++ from sacreBLEU, with beam search 4.
 | stage 1 only | 48.8 / 69.5 | 23.6 / 50.5 |
 | **this model** | **49.4 / 69.6** | **26.1 / 52.4** |
 
-**Author's own word-level test** (300 items, 96% are 1–3 words). "norm" means lowercased with punctuation removed.
+**Author's word-level test** (300 items, 96% are 1–3 words; not released). "norm" means lowercased with punctuation removed.
 
 | model | pap→eng | pap→eng norm | pap→eng exact | eng→pap |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ model's eng→pap output is only 79–80% AB 2018 vocabulary.
 | [Tatoeba (OPUS)](https://opus.nlpl.eu/Tatoeba/corpus/version/Tatoeba) | stage 2 | CC BY 2.0 FR |
 | [translatewiki (OPUS)](https://opus.nlpl.eu/translatewiki/corpus/version/translatewiki) | stage 2 | CC BY 3.0 |
 | [wikimedia (OPUS)](https://opus.nlpl.eu/wikimedia/corpus/version/wikimedia) | stage 2 | CC BY-SA 4.0 |
-| author's own Aruban word pairs | stage 2 | released with the [dataset](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-pairs) |
+| a small set of the author's early hand-made pairs | stage 2 | not released |
 
 FLORES-200 was used only for evaluation. The AB 2018 tables
 ([Papiamento Open Data](https://github.com/ARUBAGOV33/papiamento), CC BY 4.0) were used only for the lexicon-rate
@@ -136,11 +136,11 @@ NLLB base model's own training data.
 ## Training data and what is released
 
 - **Trained on:** English–Papiamento sentence pairs from public corpora (NLLB web-mined pairs, Tatoeba,
-  translatewiki, wikimedia) and the author's own Aruban word pairs (details in the table above). The NLLB web crawl
+  translatewiki, wikimedia) and a small set of the author's early hand-made pairs (not released; details in the table above). The NLLB web crawl
   includes some sentences from gobierno.aw.
 - **What is released:** only the model weights and this card. No training text is included.
 - **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
-  from allenai/nllb. The other corpora are public downloads from OPUS and the author's dataset.
+  from allenai/nllb. The other corpora are public downloads from OPUS.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
 ## Citation

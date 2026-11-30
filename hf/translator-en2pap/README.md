@@ -120,7 +120,7 @@ writing Aruban spelling):
 | companion pap2en model | 49.4 / 69.6 | **26.1 / 52.4** |
 | **this model** | **49.6 / 70.1** | 17.6 / 46.6 |
 
-**Author's own word-level test** (300 items, 96% are 1–3 words, Aruban spelling).
+**Author's word-level test** (300 items, 96% are 1–3 words, Aruban spelling; not released).
 "norm" means lowercased with punctuation removed.
 
 | model | pap→eng | eng→pap | eng→pap norm | eng→pap exact |
@@ -170,7 +170,7 @@ That affects 69 of the 300 test items (23%), so these scores are somewhat optimi
 | [Tatoeba (OPUS)](https://opus.nlpl.eu/Tatoeba/corpus/version/Tatoeba) | stage 2, Aruban round | CC BY 2.0 FR |
 | [translatewiki (OPUS)](https://opus.nlpl.eu/translatewiki/corpus/version/translatewiki) | stage 2, Aruban round | CC BY 3.0 |
 | [wikimedia (OPUS)](https://opus.nlpl.eu/wikimedia/corpus/version/wikimedia) | stage 2, Aruban round | CC BY-SA 4.0 |
-| author's own Aruban word pairs | stage 2, Aruban round | released with the [dataset](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-pairs) |
+| a small set of the author's early hand-made pairs | stage 2, Aruban round | not released |
 | [Papiamento Open Data](https://github.com/ARUBAGOV33/papiamento) (AB 2018 calendar, numbers, lexicon) | Aruban round and the spelling converter | CC BY 4.0 |
 
 Not used:
@@ -186,11 +186,11 @@ FLORES-200 and SIB-200 were used only for evaluation.
 ## Training data and what is released
 
 - **Trained on:** English–Papiamento sentence pairs from public corpora (NLLB web-mined pairs, Tatoeba,
-  translatewiki, wikimedia), the author's own Aruban word pairs, and the AB 2018 calendar, number and lexicon
+  translatewiki, wikimedia), a small set of the author's early hand-made pairs (not released), and the AB 2018 calendar, number and lexicon
   tables (details in the table above). The NLLB web crawl includes some sentences from gobierno.aw.
 - **What is released:** only the model weights and this card. No training text is included.
 - **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
-  from allenai/nllb. The other corpora are public downloads from OPUS and the author's dataset.
+  from allenai/nllb. The other corpora are public downloads from OPUS.
 - **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
 ## Citation

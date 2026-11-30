@@ -53,12 +53,12 @@ TARGETS = {
     },
     "dataset": {
         "repo_type": "dataset",
-        "status": "ready",  # pending only the author's confirmation of the own-pairs licence (see LICENSES.md)
+        "status": "ready",  # Claude-written pairs (unreviewed, flagged in the card) + ARUBAGOV33-derived tables; no own pairs
         "files": {
             "README.md": "hf/dataset/README.md",
-            "data/own_pairs_train.tsv": "hf/dataset/data/own_pairs_train.tsv",
-            "data/own_pairs_dev.tsv": "hf/dataset/data/own_pairs_dev.tsv",
-            "data/own_pairs_test.tsv": "hf/dataset/data/own_pairs_test.tsv",
+            "data/everyday_sentences_train.tsv": "hf/dataset/data/everyday_sentences_train.tsv",
+            "data/everyday_sentences_validation.tsv": "hf/dataset/data/everyday_sentences_validation.tsv",
+            "data/everyday_sentences_test.tsv": "hf/dataset/data/everyday_sentences_test.tsv",
             "data/aruba_lexicon.tsv": "hf/dataset/data/aruba_lexicon.tsv",
             "data/calendar_numbers.tsv": "hf/dataset/data/calendar_numbers.tsv",
             "data/calnum_check.tsv": "hf/dataset/data/calnum_check.tsv",
@@ -81,7 +81,7 @@ TARGETS = {
 
 # Never uploadable, whatever ALLOW says. Matched against the repo-relative local path, case-insensitively.
 DENY = re.compile(
-    r"news_24ora|24ora|topic_data|archive_aruba|archive_more|aruba_sent_candidates|search_index|"
+    r"legacy/|own_pairs|legacy/data\.txt|legacy/test\.txt|data\.txt|test\.txt|\.pkl$|\.h5$|news_24ora|24ora|topic_data|archive_aruba|archive_more|aruba_sent_candidates|search_index|"
     r"gobierno|/opus/|qed|stage1|stage2|stage3|round2[^b/]|round2\.tsv|round2b\.tsv|processed/round2/|"
     r"flores|sib200_pap|dictionaries|batch1|sample\.txt|papiamento_dictionar|vocabulario|"
     r"\.env|token|secret|training_args\.bin|optimizer\.pt",

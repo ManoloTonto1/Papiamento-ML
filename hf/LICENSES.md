@@ -48,9 +48,11 @@ text, the policy now applies. The "never redistribute the text" verdicts still s
 | AB 2018 no. 68 (law) | basis of the above | law text, which gobierno.aw explicitly exempts from copyright | https://archive.org/details/DWJZ-AB2018No.68 | OK |
 | FLORES-200 / FLORES+ | evaluation only | CC-BY-SA-4.0 (HF license tag on both openlanguagedata/flores_plus and facebook/flores; the GitHub README returned 503) | https://huggingface.co/datasets/openlanguagedata/flores_plus , https://huggingface.co/datasets/facebook/flores | OK to report scores; don't re-upload (point to upstream) |
 | SIB-200 | evaluation, and the SIB-200 classifier | metadata `license: cc-by-sa-4.0`; the card prose says "The licensing status of the data is CC 4.0 Commercial"; no LICENSE file in the repo | https://huggingface.co/datasets/Davlan/sib200 | Treat as CC-BY-SA-4.0: the sentences are FLORES-200 sentences (CC-BY-SA-4.0) and that is the stricter reading. A classifier trained only on it can be released as CC-BY-SA-4.0. |
-| Author's own pairs (data.txt / test.txt) and native_rulings.tsv | stage 2 and eval | the author's own work | (n/a) | **ASK**: the author must confirm the pairs are their own, not copied from a dictionary, and choose a licence (CC BY 4.0 proposed) |
+| A small set of the author's early hand-made pairs (`legacy/data.txt`, `legacy/test.txt`, and the `legacy/english-papiamento*.pkl` pickles made from them) | stage 2 and eval | the author's own work | (n/a) | **not released** (the author judged their quality too low, 2026-11-30); `hf/upload.py` denies `legacy/` as a whole, plus `own_pairs`, `legacy/data.txt`, `legacy/test.txt` and any `.pkl` |
+| Native-speaker spelling rulings (`native_rulings.tsv`) | spelling converter | the author's own work | (n/a) | OK, CC BY 4.0 (proposed) |
+| Claude-written everyday sentence pairs (`data/claude_pairs`, Track A, 806 rows) | `everyday_sentences` dataset config | written by Claude (Anthropic); 45 English sentences from Tatoeba (CC BY 2.0 FR) | (n/a) | OK, CC BY 4.0 (proposed) with Tatoeba attribution; card states they are machine-written and not yet reviewed by a native speaker |
 | Archive/newspaper OCR (archive_aruba, archive_more, aruba_sent_candidates), search index | app only | various, mostly in copyright | (n/a) | never publish |
-| Dictionary scans (`data/raw/dictionaries`) and `batch1.txt`, `sample.txt`, `papiamento_dictionar.txt`, `vocabulario.txt` | not used for training | unknown or in copyright | (n/a) | never publish |
+| Dictionary scans (`data/raw/dictionaries`) and `legacy/batch1.txt`, `legacy/sample.txt`, `legacy/papiamento_dictionar.txt`, `legacy/papiamento_words.txt`, `legacy/vocabulario.txt` | not used for training | unknown or in copyright | (n/a) | never publish |
 
 ## Verdict per release artifact
 
@@ -60,7 +62,7 @@ text, the policy now applies. The "never redistribute the text" verdicts still s
 | pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
 | SIB-200 topic classifier (`checkpoints/sib200_glot500-base`) | `<hf-user>/glot500-papiamento-sib200-topic` | cc-by-sa-4.0 | **ready** (SIB-200 CC-BY-SA-4.0 + glot500-base Apache-2.0) |
 | topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | apache-2.0 (weights; same as the base model) | **ready** under the release policy: weights only, the news text is never released. The SIB-200 classifier (CC-BY-SA-4.0) stays available as the openly licensed alternative. |
-| dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready** once the author confirms ownership and licence of the own pairs |
+| dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready**: Claude-written everyday sentences (unreviewed, flagged), ARUBAGOV33-derived tables, native rulings. No own pairs. |
 
 Also note: the models were fine-tuned on CC-BY-SA text (wikimedia). The common reading is that model weights are
 not an adaptation of the training text, so share-alike does not carry over. We still attribute it in the cards.
