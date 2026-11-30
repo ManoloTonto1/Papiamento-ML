@@ -12,7 +12,7 @@
 Models load lazily on first use and stay loaded. Paths come from arguments or environment variables:
     TRANSLATOR_PATH  NLLB folder or hub id   (default: checkpoints/mvp_translator, else facebook/nllb-200-distilled-600M)
     TRANSLATOR_PAP2EN_PATH  pap->eng model    (default: TRANSLATOR_PATH)
-    TRANSLATOR_EN2PAP_PATH  eng->pap model    (default: checkpoints/round2/final if present, else TRANSLATOR_PATH);
+    TRANSLATOR_EN2PAP_PATH  eng->pap model    (default: checkpoints/round2b/final if present, else TRANSLATOR_PATH);
                      on a GPU with less than TWO_TRANSLATORS_MIN_FREE_GB free, the pap->eng model serves both directions
     TOPIC_PATH       topic classifier folder (default: checkpoints/mvp_topic)
     SENTIMENT_MODEL  English sentiment model (default: cardiffnlp/twitter-roberta-base-sentiment-latest)
@@ -53,12 +53,12 @@ def default_translator_path():
 
 
 def default_en2pap_path():
-    """eng->pap model: TRANSLATOR_EN2PAP_PATH, else checkpoints/round2/final if present, else None (use pap->eng model)."""
+    """eng->pap model: TRANSLATOR_EN2PAP_PATH, else checkpoints/round2b/final if present, else None (use pap->eng model)."""
     if os.environ.get("TRANSLATOR_EN2PAP_PATH"):
         return os.environ["TRANSLATOR_EN2PAP_PATH"]
     if os.environ.get("TRANSLATOR_PATH"):  # an explicit single translator serves both directions
         return None
-    local = ROOT / "checkpoints" / "round2" / "final"
+    local = ROOT / "checkpoints" / "round2b" / "final"
     return str(local) if (local / "config.json").exists() else None
 
 

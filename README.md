@@ -53,7 +53,7 @@ Settings (environment variables):
 |---|---|
 | `TRANSLATOR_PATH` | `checkpoints/mvp_translator` if present, else `facebook/nllb-200-distilled-600M` |
 | `TRANSLATOR_PAP2EN_PATH` | `TRANSLATOR_PATH` (pap→eng model) |
-| `TRANSLATOR_EN2PAP_PATH` | `checkpoints/round2/final` if present, else `TRANSLATOR_PATH`; on a GPU with < 4 GB free the pap→eng model serves both directions |
+| `TRANSLATOR_EN2PAP_PATH` | `checkpoints/round2b/final` if present, else `TRANSLATOR_PATH`; on a GPU with < 4 GB free the pap→eng model serves both directions |
 | `TOPIC_PATH` | `checkpoints/mvp_topic` |
 | `SENTIMENT_MODEL` | `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | `SEARCH_INDEX` | `data/index` |
@@ -140,6 +140,20 @@ Numbers below are on held-out data the models never saw in training.
 | `checkpoints/mvp_translator` | own test | 26.5 / 48.3 | 25.7 / 46.2 |
 | `facebook/nllb-200-distilled-600M` (base) | FLORES-200 devtest | 43.8 / 65.1 | 25.5 / 51.0 |
 | `checkpoints/mvp_translator` | FLORES-200 devtest | 49.1 / 69.4 | 26.0 / 52.2 |
+| `checkpoints/round2b/final` | own test | 19.8 / 46.7 | 33.1 / 47.4 |
+| `checkpoints/round2b/final` | FLORES-200 devtest | 49.4 / 69.8 | 17.6 / 46.5 |
+
+The app uses `round2b` for eng→pap and `mvp_translator` for pap→eng. `round2b` continues from the MVP for one
+epoch on Aruban-spelling targets (all mined and clean pairs passed through the spelling converter), calendar and
+number pairs from the AB 2018 calendar list, filtered gobierno.aw pairs, and a 20k sample of the mined data with
+mispaired or missing weekdays removed. On a 25-item calendar and number check its exact-match rate is 68%
+(MVP: 8%), and it writes Aruban spelling without the converter (86.4% of FLORES output tokens in the AB 2018
+lexicon, MVP 78.3%). Its lower FLORES eng→pap score comes from FLORES's Curaçao-spelling references.
+
+**Overlap in the own split.** No train pair is identical to a dev or test pair, but 83 of the 391 train pairs
+share one side (usually the English word) with a test item, which touches 69 of the 300 test items (23%), and 23
+share one side with a dev item (20 of 100). Typical case: train "altogether → tur hunto", test "altogether → en
+todo". Own-test scores are somewhat optimistic for those items. FLORES has no such overlap.
 
 The own test set is 300 items, 97% of them one to three words, so read it as a word-level check. FLORES-200
 devtest (1,012 sentences) is the sentence-level test, but its Papiamento references use Curaçao spelling: the
