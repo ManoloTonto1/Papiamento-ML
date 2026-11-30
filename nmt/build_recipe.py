@@ -5,7 +5,7 @@ Writes (all TSV with a header row):
                         allenai/nllb eng_Latn-pap_Latn (0-based line of eng_Latn-pap_Latn.gz, = the HF row id) and in
                         OPUS NLLB v1 en-pap (0-based line), with the LASER score, our dual cross-entropy score
                         (nmt/score_pairs.py, lower = better) and a SHA-1 of "eng<TAB>pap" to verify rehydration
-  news_urls.tsv         24ora.com posts: post id, URL, date, 24ora category names, our topic label. No titles, no text
+  news_urls.tsv         news posts from a local news site: post id, URL, date, the site's category names, our topic label. No titles, no text
   archive_ids.tsv       archive.org identifiers we downloaded OCR text for, with collection, year, licence URL and
                         whether/how the cleaned text entered data/mono (domain, orthography)
   gov_url_pairs.tsv     gobierno.aw Papiamento pages with their English / Dutch twin URLs and the number of sentence
@@ -82,7 +82,7 @@ def news_urls():
     cats = {int(k): html.unescape(v["name"]) for k, v in json.loads((news / "categories.json").read_text()).items()}
     rows = [[p["id"], p["link"], p["date"], "|".join(cats.get(c, str(c)) for c in p["categories"]), label.get(p["id"], "")]
             for p in sorted(posts, key=lambda p: p["date"])]
-    write_tsv(OUT / "news_urls.tsv", ["post_id", "url", "date", "categories_24ora", "topic_label"], rows)
+    write_tsv(OUT / "news_urls.tsv", ["post_id", "url", "date", "categories_site", "topic_label"], rows)
     print(f"  topic label rule: drop {sorted(DROP)}, merge {MERGE}, rarest kept label wins, Local only as fallback")
 
 
