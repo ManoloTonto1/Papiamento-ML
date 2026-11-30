@@ -22,6 +22,10 @@ class NativeRulings(unittest.TestCase):
         self.assertEqual(aw("sera conoce"), "sera conoce")
         self.assertEqual(aw("Nos a Sera conoci nan"), "Nos a Sera conoci nan")
 
+    def test_sera_konosi_curacao_keeps_sera(self):
+        out = aw("Mi a sera konosí kuné")
+        self.assertTrue(out.startswith("Mi a sera "), out)
+
     def test_sera_elsewhere_becomes_cera(self):
         self.assertEqual(aw("sera e porta"), "cera e porta")
 
