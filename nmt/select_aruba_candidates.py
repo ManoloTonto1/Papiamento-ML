@@ -6,7 +6,7 @@ source document of each line. The sentences are NOT translated here; a person tr
 Filters: 5-25 words; ends in . ? or !; every word seen >= 3 times in the Aruban corpus (OCR proxy);
 no digits-heavy, name-heavy, quoted or bracketed text; no old pre-1976 spelling (oe, nj, j- for y-);
 no religious vocabulary; no Curaçao spelling markers; at most 2 sentences per document and a
-cap per source series. 24ora.com news (modern, born-digital, no OCR errors) supplies --news_share of the
+cap per source series. News from a local news site (modern, born-digital, no OCR errors) supplies --news_share of the
 sentences, spread over its categories (obituaries and lottery excluded); archive.org OCR text the rest.
 """
 import argparse
