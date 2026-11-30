@@ -77,6 +77,13 @@ SIB-200 `pap_Latn` test set (n = 204):
 | [SIB-200](https://huggingface.co/datasets/Davlan/sib200), `pap_Latn` | CC BY-SA 4.0 (dataset metadata). The card prose also says "CC 4.0 Commercial"; we follow the CC BY-SA 4.0 licence of the FLORES-200 sentences it is built on. |
 | [cis-lmu/glot500-base](https://huggingface.co/cis-lmu/glot500-base) (base model) | Apache-2.0 |
 
+## Training data and what is released
+
+- **Trained on:** the Papiamento part of SIB-200 only (701 training sentences, CC BY-SA 4.0).
+- **What is released:** the model weights and this card. The SIB-200 sentences are not included; get them from
+  [Davlan/sib200](https://huggingface.co/datasets/Davlan/sib200).
+- **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
+
 ## Citation
 
 ```bibtex

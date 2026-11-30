@@ -46,16 +46,17 @@ batch = tok(["The new hospital is a blessing for our community.", "Where can I a
 out = model.generate(**batch, forced_bos_token_id=tok.convert_tokens_to_ids("pap_Latn"), num_beams=4, max_length=256)
 print(tok.batch_decode(out, skip_special_tokens=True))
 # ['E hospital nobo ta un bendicion pa nos comunidad.', 'Unda mi por aplica pa un paspoort?',
-#  'E oficina ta sera riba djasabra.']
+#  'E oficina ta cera riba diasabra.']
 ```
 
 The `forced_bos_token_id` for `pap_Latn` is required. Without it NLLB may answer in another language.
 
 ### Aruban spelling post-processing
 
-The model still writes some Curaçao forms (above: *djasabra* for Saturday, *sera* for closed). The project's
-rule-based converter `to_aruban` fixes those. It never changes a word that is already in the AB 2018 word list,
-and only replaces a word with one that is in the list:
+The model writes Aruban spelling in our tests, but now and then it can still produce a Curaçao form (*djasabra*
+instead of *diasabra*, *sera* instead of *cera*). The project's rule-based converter `to_aruban` fixes those, and it
+works on any Papiamento text. It never changes a word that is already in the AB 2018 word list, and only replaces a
+word with one that is in the list:
 
 ```bash
 git clone https://github.com/ManoloTonto1/Papiamento-ML
@@ -180,10 +181,17 @@ Not used:
 
 FLORES-200 and SIB-200 were used only for evaluation.
 
-<!-- RELEASE DECISION NEEDED (not a hard blocker): QED and the deliberately collected gobierno.aw pairs are gone
-(verified: 0 matching rows). What remains is the incidental web-crawl overlap described above (about 190 stage-1
-rows matching gobierno.aw sentences), which the NLLB base model shares. Delete this comment once the owner
-accepts that, or retrain stage 1 without those rows. See hf/LICENSES.md. -->
+**Note on the web crawl.** The public NLLB mined corpus (ODC-By) that this model was fine-tuned on contains about 0.1% sentences that also appear on gobierno.aw. No gobierno.aw pairs we collected ourselves were used. The owner accepted this on 2026-11-30, as it applies to any NLLB fine-tune.
+
+## Training data and what is released
+
+- **Trained on:** English–Papiamento sentence pairs from public corpora (NLLB web-mined pairs, Tatoeba,
+  translatewiki, wikimedia), the author's own Aruban word pairs, and the AB 2018 calendar, number and lexicon
+  tables (details in the table above). The NLLB web crawl includes some sentences from gobierno.aw.
+- **What is released:** only the model weights and this card. No training text is included.
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
+  from allenai/nllb. The other corpora are public downloads from OPUS and the author's dataset.
+- **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
 ## Citation
 

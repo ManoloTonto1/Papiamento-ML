@@ -27,22 +27,19 @@ MODEL_FILES = ["config.json", "generation_config.json", "model.safetensors", "to
 TARGETS = {
     "translator-en2pap": {
         "repo_type": "model",
-        "status": "decision needed: the clean retrain has no QED and no collected gobierno.aw pairs, but stage 1 "
-                  "(NLLB web crawl) still holds ~190 gobierno.aw sentences, as does the NLLB base. Set to 'ready' "
-                  "once the owner accepts that (see hf/LICENSES.md).",
+        "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-en2pap/README.md",
                   **{f: f"checkpoints/release_en2pap/final_epoch1/{f}" for f in MODEL_FILES}},
     },
     "translator-pap2en": {
         "repo_type": "model",
-        "status": "decision needed: the clean retrain has no QED, but stage 1 (NLLB web crawl) still holds ~190 "
-                  "gobierno.aw sentences, as does the NLLB base. Set to 'ready' once the owner accepts that.",
+        "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-pap2en/README.md",
                   **{f: f"checkpoints/release_pap2en/final/{f}" for f in MODEL_FILES}},
     },
     "topic-classifier": {
         "repo_type": "model",
-        "status": "blocked: trained on local news site text (all rights reserved). Needs written permission.",
+        "status": "ready",  # weights only; the news text is never released (release policy, hf/LICENSES.md)
         "files": {"README.md": "hf/topic-classifier/README.md",
                   **{f: f"checkpoints/mvp_topic/{f}" for f in
                      ["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json"]}},

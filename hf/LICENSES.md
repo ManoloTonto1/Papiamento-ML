@@ -5,6 +5,26 @@ OPUS corpus pages, the LICENSE files shipped with the OPUS downloads in `data/ra
 site copyright pages. This is not legal advice. Have someone qualified confirm the verdicts marked "blocked"
 or "ask".
 
+## Release policy (2026-11-30)
+
+Decided by the project owner on 2026-11-30:
+
+1. **We release model weights, model cards and the rebuild-from-source recipe.** Some weights were trained on
+   copyrighted text (a local Aruban news site, NLLB web-crawl sentences from gobierno.aw).
+2. **We never release third-party text in any format.** That includes TSV, JSONL, Parquet, pickles, search indexes,
+   embeddings with attached text, and training mixes. `hf/upload.py` enforces this with an allow-list per target and
+   a deny-list of source names.
+3. **Why releasing the weights is acceptable here:** the classifiers output only a label and a score, and the
+   translators only translate the text they are given. Neither can reproduce the articles or pages they were trained on.
+4. **The future LLM is different.** A generative model can memorise and regurgitate training text, so it must pass
+   a memorisation test (verbatim and near-verbatim continuation of held-out training passages) before any release.
+   See issue #24.
+5. **Removal requests:** rights holders can ask for a model to be removed, or retrained without their material,
+   by opening a GitHub issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. Every model card says so.
+
+The verdicts below were written before this policy. Where they say "blocked" for weights trained on copyrighted
+text, the policy now applies. The "never redistribute the text" verdicts still stand.
+
 ## Base models
 
 | artifact | licence | source | consequence |
@@ -23,7 +43,7 @@ or "ask".
 | wikimedia (OPUS) | stage 2 | "License: CC-BY-SA 4.0" | https://opus.nlpl.eu/wikimedia/corpus/version/wikimedia | OK for training; don't redistribute the text (share-alike would apply) |
 | **QED (OPUS)** | stage 2: 22 of 6,821 rows; therefore in BOTH translators | "The QED Corpus is made public for RESEARCH purpose only … Copyright Qatar Computing Research Institute. All rights reserved." | https://opus.nlpl.eu/QED/corpus/version/QED , `data/raw/opus/QED/LICENSE` | **BLOCKER** for public weights: a public CC-BY-NC model is wider than "research only". Retrain without it. |
 | **gobierno.aw pap–en pairs** | round2b (554 pairs, x2) | "no ta exisiti libertad di copiamento, cu excepcion di textonan di lei; tur derecho di autor … ta keda reserva" and the user "no mag di … copia, cambia of plama e informacion aki" | https://www.gobierno.aw/copyright | **BLOCKER** for the en2pap weights and never redistribute. Retrain without it, or ask BUVO (buvo@aruba.gov.aw) for permission. Law texts are exempt. |
-| **local news site** | topic classifier (13,500 posts) | footer: "© the publisher" (no reuse licence found) | (withheld until asked) | **BLOCKER** for the topic model; never redistribute the text. Needs written permission from the publisher. |
+| **local news site** | topic classifier (13,500 posts) | footer: "© the publisher" (no reuse licence found) | (withheld until asked) | Weights may be released under the release policy (2026-11-30); **never redistribute the text**. Permission request still open (#31). |
 | Papiamento Open Data (ARUBAGOV33) | AB 2018 lexicon, calendar/numbers, spelling converter | "The data is licensed under CC BY 4.0" (prompts: CC0) | https://github.com/ARUBAGOV33/papiamento , `data/raw/arubagov33/README.md` | OK, attribution: "Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento, CC BY 4.0" |
 | AB 2018 no. 68 (law) | basis of the above | law text, which gobierno.aw explicitly exempts from copyright | https://archive.org/details/DWJZ-AB2018No.68 | OK |
 | FLORES-200 / FLORES+ | evaluation only | CC-BY-SA-4.0 (HF license tag on both openlanguagedata/flores_plus and facebook/flores; the GitHub README returned 503) | https://huggingface.co/datasets/openlanguagedata/flores_plus , https://huggingface.co/datasets/facebook/flores | OK to report scores; don't re-upload (point to upstream) |
@@ -36,10 +56,10 @@ or "ask".
 
 | artifact | proposed repo | licence | status |
 |---|---|---|---|
-| en2pap translator (`checkpoints/release_en2pap/final_epoch1`; the app keeps using round2b privately) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **decision needed**: retrained without QED and without the gobierno.aw pairs we collected (verified 0 rows; 19 more NLLB-crawl rows matching known gobierno.aw sentences were also removed from its mix). Residual: stage 1 (shared by both models) holds ~190 NLLB-crawl rows matching gobierno.aw sentences. |
-| pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **decision needed**: stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
+| en2pap translator (`checkpoints/release_en2pap/final_epoch1`; the app keeps using round2b privately) | `<hf-user>/nllb-600m-papiamento-aruba-en2pap` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): retrained without QED and without the gobierno.aw pairs we collected (verified 0 rows; 19 more NLLB-crawl rows matching known gobierno.aw sentences were also removed from its mix). Residual: stage 1 (shared by both models) holds ~190 NLLB-crawl rows matching gobierno.aw sentences. |
+| pap2en translator (`checkpoints/release_pap2en/final`; the app keeps using mvp_translator privately) | `<hf-user>/nllb-600m-papiamento-aruba-pap2en` | cc-by-nc-4.0 | **ready** (web-crawl overlap accepted 2026-11-30): stage 2 retrained without QED (verified 0 rows). Same stage-1 residual as above. |
 | SIB-200 topic classifier (`checkpoints/sib200_glot500-base`) | `<hf-user>/glot500-papiamento-sib200-topic` | cc-by-sa-4.0 | **ready** (SIB-200 CC-BY-SA-4.0 + glot500-base Apache-2.0) |
-| topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | n/a until cleared | **blocked**: news site © the publisher. Alternative: the SIB-200 classifier (CC-BY-SA-4.0). |
+| topic classifier (`checkpoints/mvp_topic`) | `<hf-user>/glot500-papiamento-news-topic` | apache-2.0 (weights; same as the base model) | **ready** under the release policy: weights only, the news text is never released. The SIB-200 classifier (CC-BY-SA-4.0) stays available as the openly licensed alternative. |
 | dataset (`hf/dataset/`) | `<hf-user>/papiamento-aruba-pairs` (dataset) | cc-by-4.0 | **ready** once the author confirms ownership and licence of the own pairs |
 
 Also note: the models were fine-tuned on CC-BY-SA text (wikimedia). The common reading is that model weights are

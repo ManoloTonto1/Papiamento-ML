@@ -131,9 +131,17 @@ Not used: QED subtitles (research-only licence) and the pages we collected from 
 reserved). The NLLB web crawl used in stage 1 does include about 190 sentences from gobierno.aw, as does the
 NLLB base model's own training data.
 
-<!-- RELEASE DECISION NEEDED (not a hard blocker): QED is gone (verified: 0 matching rows). What remains is the
-incidental web-crawl overlap in stage 1 (about 190 rows matching gobierno.aw sentences), which the NLLB base model
-shares. Delete this comment once the owner accepts that, or retrain stage 1 without those rows. See hf/LICENSES.md. -->
+**Note on the web crawl.** The public NLLB mined corpus (ODC-By) that this model was fine-tuned on contains about 0.1% sentences that also appear on gobierno.aw. No gobierno.aw pairs we collected ourselves were used. The owner accepted this on 2026-11-30, as it applies to any NLLB fine-tune.
+
+## Training data and what is released
+
+- **Trained on:** English–Papiamento sentence pairs from public corpora (NLLB web-mined pairs, Tatoeba,
+  translatewiki, wikimedia) and the author's own Aruban word pairs (details in the table above). The NLLB web crawl
+  includes some sentences from gobierno.aw.
+- **What is released:** only the model weights and this card. No training text is included.
+- **Rebuild the training data:** the [dataset recipe](https://huggingface.co/datasets/<hf-user>/papiamento-aruba-recipe) lists every mined pair by row number, with a script that rebuilds it
+  from allenai/nllb. The other corpora are public downloads from OPUS and the author's dataset.
+- **Removal:** If you hold rights in any of the training sources and want a model removed or retrained without your material, open an issue at https://github.com/ManoloTonto1/Papiamento-ML/issues. We act on removal requests.
 
 ## Citation
 
