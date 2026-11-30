@@ -1,0 +1,2 @@
+eng	model_output	correct_pap	date	model	source	issues
+thirty days ago i went to my mother's house and ate beef stew	Tres dia pasa mi a bay cas di mi mama y a come carni	trinta dia pasa mi a bay cas di mi mama y mi a come carni stoba	2026-11-30	grapeseed-tech/nllb-600m-papiamento-aruba-en2pap (v0)	user (native speaker)	number: thirty -> trinta (model said tres = three); dropped word: stew = stoba (carni stoba = beef stew); subject pronoun repeated in 2nd clause: y mi a come
