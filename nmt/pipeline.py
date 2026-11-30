@@ -232,6 +232,12 @@ class PapiamentoToolkit:
                 r["english"] = self.translate(r["snippet"].rstrip(" …"), "pap", "eng")
         return results
 
+    def search_grouped(self, query, k=5, filters=None, translate_results=False, k_archive=3):
+        """search() split into {"main": current sources, "archive": archive.org scans} (separate rankings)."""
+        f = dict(filters or {})
+        return {"main": self.search(query, k, dict(f, archive=False), translate_results),
+                "archive": self.search(query, k_archive, dict(f, archive=True), translate_results) if k_archive else []}
+
     # ---- education ---------------------------------------------------------------------------------
     def spelling(self, text):
         """Curaçao -> Aruban spelling: {"text", "changes", "suggestions"} (see nmt/education.py)."""

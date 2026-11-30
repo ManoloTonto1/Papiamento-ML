@@ -13,7 +13,7 @@ The MVP has these capabilities behind one Python class and one local demo app:
 | **Topic categorization** | Glot500 encoder fine-tuned on 24ora.com news categories (10 labels) | `checkpoints/mvp_topic` |
 | **Sentiment** | Translate pap → eng, then an off-the-shelf English sentiment model (positive / neutral / negative). No Papiamento sentiment data exists yet. | `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | **Search** (English or Papiamento queries) | Hybrid BM25 + dense retrieval over government, culture and news passages, fused with reciprocal rank fusion; English queries are also translated for the keyword side; results can be translated to English | `intfloat/multilingual-e5-base` (chosen by benchmark, below) |
-| **Spelling** | Curaçao/Bonaire → Aruban spelling. Words already in the AB 2018 lexicon are never changed; other words are converted (variant list, then spelling rules) only into a form that is in the lexicon. On by default for every eng→pap translation (`aruban_spelling=True`); the raw model output stays available | ARUBAGOV33 word lists |
+| **Spelling** | Curaçao/Bonaire → Aruban spelling. Native-speaker rulings in `data/rulings/native_rulings.tsv` come first (e.g. "sera conoci" stays); words already in the AB 2018 lexicon, acronyms and abbreviations are never changed; other words are converted (variant list, then spelling rules) only into a form that is in the lexicon. On by default for every eng→pap translation (`aruban_spelling=True`); the raw model output stays available | ARUBAGOV33 word lists |
 | **Words** | English ↔ Aruban Papiamento word lookup | ARUBAGOV33 lexicon |
 
 Roadmap: https://claude.ai/artifact/W4Sz3BvHxpSvpjyZRaRwK8
@@ -73,6 +73,8 @@ kit.search("how do I apply for a study grant", k=5,
 kit.spelling("E muchanan ta bai skol kada dia.")                # {"text": "E muchanan ta bay scol cada dia.", "changes": [...]}
 kit.lookup("school")                                            # [{"english": "school", "papiamento": "scol", ...}, ...]
 ```
+
+Tests for the spelling converter: `.venv/bin/python -m unittest tests/test_education.py -v`
 
 Command line:
 
@@ -193,8 +195,11 @@ far, plus archive.org newspapers), culture 9,843, government 5,571 (all 934 Papi
 archive.org government records), education 4,285, religion 89, other 30. Embedding took 126 s on the GPU
 (about 1.5 h on the CPU); rebuilds only embed new or changed passages.
 
-Search tips: "Government services (gobierno.aw)" restricts results to current government pages. Without it,
-long OCR scans (1970s island-council minutes, magazines) can outrank them on keyword matches.
+Ranking: BM25 and dense rankings are fused with RRF, then multiplied by tunable priors in `nmt/search_index.py`:
+gobierno.aw pages ×1.5 (current official information), archive.org OCR scans ×0.75, gobierno.aw "Home" hub page ×0.5,
+and dated documents up to ×1.10 for recency (half-life 5 years). The app shows archive.org results separately under
+"From the archives" (`PapiamentoToolkit.search_grouped`). "Government services (gobierno.aw)" restricts results to
+current government pages.
 
 ### Sentiment (smoke test, not a benchmark)
 

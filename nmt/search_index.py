@@ -12,7 +12,8 @@ so only new or changed passages are embedded as the scrapes grow.
 
 Ranking: BM25 (rank_bm25, accent- and case-folded tokens) and dense cosine similarity each rank the passages
 that pass the filters; the two rankings are fused with reciprocal rank fusion (RRF, k=60).
-Filters: domain (government / culture / education / news / religion / other), source (gobierno_aw, news_24ora,
+After fusion each passage's score is multiplied by a prior (SOURCE_PRIOR, ARCHIVE_PRIOR, RECENCY_BOOST below).
+Filters: archive (True / False: only or no archive.org scans), domain (government / culture / education / news / religion / other), source (gobierno_aw, news_24ora,
 archive_aruba, archive_more), orthography (aw / cw / mixed), date range (ISO dates; undated
 documents, such as most government pages, always pass a date filter).
 
@@ -36,6 +37,30 @@ DOCS = [ROOT / "data" / "mono" / f"docs_{o}.jsonl" for o in ("aw", "cw", "mixed"
 DEFAULT_EMBEDDER = "intfloat/multilingual-e5-base"  # best on FLORES pap<->eng retrieval (nmt/embed_benchmark.py)
 CHUNK_WORDS, MAX_WORDS, MIN_WORDS = 250, 300, 12
 RRF_K, CANDIDATES = 60, 200
+# Source priors applied after RRF fusion (multiplicative; tune here). Most questions are about current services, so
+# official gobierno.aw pages get a boost, OCR scans from archive.org a penalty, and dated documents a mild recency
+# boost: 1 + RECENCY_BOOST * 0.5 ** (age_years / RECENCY_HALF_LIFE_YEARS).
+SOURCE_PRIOR = {"gobierno_aw": 1.5}
+ARCHIVE_PRIOR = 0.75
+HUB_PRIOR, HUB_TITLES = 0.5, {"home"}  # navigation pages (gobierno.aw "Home") match everything weakly
+RECENCY_BOOST, RECENCY_HALF_LIFE_YEARS = 0.10, 5.0
+
+
+def is_archive(p):
+    return (p.get("source") or "").startswith("archive")
+
+
+def prior(p, today=None):
+    w = SOURCE_PRIOR.get(p.get("source"), 1.0) * (ARCHIVE_PRIOR if is_archive(p) else 1.0)
+    if (p.get("title") or "").strip().lower() in HUB_TITLES:
+        w *= HUB_PRIOR
+    if p.get("date"):
+        try:
+            age = (today or time.time()) - time.mktime(time.strptime(p["date"][:10], "%Y-%m-%d"))
+            w *= 1 + RECENCY_BOOST * 0.5 ** (max(age, 0) / (365.25 * 86400) / RECENCY_HALF_LIFE_YEARS)
+        except ValueError:
+            pass
+    return w
 # Prefixes for models trained with them (asymmetric retrieval).
 QUERY_PREFIX = {"intfloat/multilingual-e5-base": "query: ", "intfloat/multilingual-e5-large": "query: "}
 PASSAGE_PREFIX = {"intfloat/multilingual-e5-base": "passage: ", "intfloat/multilingual-e5-large": "passage: "}
@@ -171,9 +196,12 @@ class SearchIndex:
         self.bm25 = BM25Okapi([tokenize(f"{p['title']} {p['text']}") for p in self.passages])
         self.embedder = embedder or load_embedder(self.model_name, device)
         self.domains = sorted({p["domain"] for p in self.passages if p["domain"]})
+        self.prior = np.array([prior(p) for p in self.passages])
 
-    def _mask(self, domain=None, orthography=None, date_from=None, date_to=None, source=None):
+    def _mask(self, domain=None, orthography=None, date_from=None, date_to=None, source=None, archive=None):
         def ok(p):
+            if archive is not None and is_archive(p) != archive:
+                return False
             if source and p["source"] not in ([source] if isinstance(source, str) else source):
                 return False
             if domain and p["domain"] not in ([domain] if isinstance(domain, str) else domain):
@@ -205,6 +233,7 @@ class SearchIndex:
             for r, i in enumerate(top):
                 fused[i] += 1.0 / (RRF_K + r + 1)
                 ranks.setdefault(int(i), {})[name] = r + 1
+        fused *= self.prior  # source / recency priors (zero stays zero)
         best, seen = [], set()
         for i in np.argsort(-fused):
             if fused[i] <= 0 or len(best) == k:
@@ -215,7 +244,8 @@ class SearchIndex:
             seen.add(doc)
             best.append(i)
         return [{**{f: self.passages[i][f] for f in ("title", "text", "url", "source", "domain", "orthography", "date")},
-                 "score": float(fused[i]), "dense_sim": float(dense[i]), "ranks": ranks.get(int(i), {})} for i in best]
+                 "score": float(fused[i]), "dense_sim": float(dense[i]), "ranks": ranks.get(int(i), {}),
+                 "archive": is_archive(self.passages[i])} for i in best]
 
 
 def main():

@@ -108,21 +108,29 @@ def build(kit):
         if not search_ready:
             return "_Search index not built yet: run `python nmt/search_index.py build`._"
         filters = dict(SOURCES[source], **({"orthography": SPELLINGS[spelling]} if SPELLINGS[spelling] else {}))
-        results = kit.search(query, k=int(k), filters=filters, translate_results=translate)
-        if not results:
+        groups = kit.search_grouped(query, k=int(k), filters=filters, translate_results=translate, k_archive=3)
+        results, archive = groups["main"], groups["archive"]
+        if not results and not archive:
             return "_No results._"
-        head = f"Query language: **{results[0]['query_lang']}**"
-        if results[0]["keyword_query"] != query:
-            head += f" · keyword search used the Papiamento translation: _{results[0]['keyword_query']}_"
-        parts = [head]
-        for i, r in enumerate(results, 1):
+        first = (results or archive)[0]
+        head = f"Query language: **{first['query_lang']}**"
+        if first["keyword_query"] != query:
+            head += f" · keyword search used the Papiamento translation: _{first['keyword_query']}_"
+
+        def render(i, r):
             meta = " · ".join(x for x in (r["domain"], r["source"], r["orthography"], r["date"]) if x)
             title = r["title"] or r["url"]
             block = f"**{i}. [{title}]({r['url']})**  \n<small>{meta} · score {r['score']:.4f}</small>\n\n{r['snippet']}"
             if r.get("english"):
                 block += f"\n\n> _English:_ {r['english']}"
-            parts.append(block)
-        return "\n\n---\n\n".join(parts)
+            return block
+
+        parts = [head] + [render(i, r) for i, r in enumerate(results, 1)]
+        out = "\n\n---\n\n".join(parts)
+        if archive:
+            out += "\n\n### From the archives\n<small>Scanned newspapers, magazines and records on archive.org (OCR text, often decades old).</small>\n\n"
+            out += "\n\n---\n\n".join(render(i, r) for i, r in enumerate(archive, 1))
+        return out
 
     def do_spelling(text):
         if not text.strip():

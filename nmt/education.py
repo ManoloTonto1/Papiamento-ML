@@ -14,6 +14,10 @@ Conversion per word (it cannot introduce errors into Aruban text):
      Curaçao->Aruban spelling rules (k>c, -shon>-cion, s>c, -u>-o, -i>-y, -at>-ad, ks>x, accents dropped, plural -nan);
      the first candidate that IS in the lexicon replaces the word;
  (3) otherwise the word is left unchanged.
+Never changed: words in the lexicon, single letters other than the conjunction "i", all-caps tokens and letters
+inside dotted abbreviations (A.S.U.), and text protected by a native-speaker ruling in
+data/rulings/native_rulings.tsv (e.g. "sera" in "sera conoci"); rulings override the draft word lists.
+Tests: python -m unittest tests/test_education.py
 Entry points: SpellingConverter().convert(text) -> {"text", "changes", "suggestions"}, or the module-level
 to_aruban(text) -> str.
 
@@ -52,8 +56,22 @@ def _jsonl(name):
     return [json.loads(l) for l in path.open(encoding="utf-8")] if path.exists() else []
 
 
+RULINGS = ROOT / "data" / "rulings" / "native_rulings.tsv"
+
+
+def load_rulings(path=RULINGS):
+    """Native-speaker rulings: TSV with pattern (regex, case-insensitive), ruling ("keep"), date, source, note.
+    A "keep" ruling protects the text its pattern matches from any conversion; rulings override the word lists."""
+    if not Path(path).exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    return [dict(r, regex=re.compile(r["pattern"], re.IGNORECASE)) for r in rows if r.get("pattern")]
+
+
 class SpellingConverter:
-    def __init__(self):
+    def __init__(self, rulings_path=RULINGS):
+        self.rulings = load_rulings(rulings_path)
         self.variants = {}
         for v in _jsonl("variants.jsonl"):
             self.variants.setdefault(v["curacao"].lower(), (v["aruba"], v["pattern"]))
@@ -71,14 +89,15 @@ class SpellingConverter:
         """Yield (candidate, rules) for the Curaçao->Aruban rules, most likely first."""
         base = strip_accents(w)
         steps = [("accent dropped", lambda s: s)]
+        if "ks" in base:  # before k>c, which would otherwise turn ks into cs
+            steps.append(("ks>x", lambda s: s.replace("ks", "x")))
         if "k" in base:
             steps.append(("k>c", lambda s: re.sub(r"k(?=[aou]|[lr]|$|[^aeiouy])", "c", re.sub(r"k(?=[ei])", "qu", s))))
-        if "ks" in base:
-            steps.append(("ks>x", lambda s: s.replace("ks", "x")))
         if base.endswith("shon") or "shon" in base:
             steps.append(("-shon>-cion", lambda s: s.replace("shon", "cion")))
         if re.search(r"s[ei]", base):
             steps.append(("s>c", lambda s: re.sub(r"s(?=[ei])", "c", s)))
+            steps.append(("s>sc", lambda s: re.sub(r"(?<=[aeiou])s(?=[ei])", "sc", s)))  # disiplina -> disciplina
         if base.endswith("u"):
             steps.append(("-u>-o", lambda s: s[:-1] + "o"))
         if re.search(r"[aeiou]i$", base):
@@ -120,6 +139,7 @@ class SpellingConverter:
     def convert(self, text):
         """Return {"text": converted, "changes": [{from, to, reason}], "suggestions": [barbarismo notes]}."""
         changes, suggestions, out, last = [], [], [], 0
+        protected = [(m.start(), m.end()) for r in self.rulings if r["ruling"] == "keep" for m in r["regex"].finditer(text)]
         for m in _WORD.finditer(text):
             start, end = m.start(), m.end()
             while start < end and text[start] == "'":  # quotes around a word are not part of it
@@ -130,7 +150,10 @@ class SpellingConverter:
             new, reason = w, None
             # single letters: only the conjunction "i", and never inside an abbreviation such as A.S.U. or "i."
             abbrev = len(w) == 1 and ((end < len(text) and text[end] == ".") or (start > 0 and text[start - 1] == "."))
-            if w and (len(w) > 1 or (w.lower() == "i" and not abbrev)):
+            if len(w) > 1 and w.isupper():  # acronyms and all-caps abbreviations (DVG, KIA, ASU) stay
+                abbrev = True
+            keep = any(start < pe and ps < end for ps, pe in protected)
+            if w and not keep and not abbrev and (len(w) > 1 or w.lower() == "i"):
                 new, reason = self.convert_word(w)
             out.append(text[last:start] + new)
             last = end
