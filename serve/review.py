@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api")
 # prefill: editable column -> source column it starts as (left empty on export when unchanged, which means "OK").
 SETS = {
     "20": {"file": "20_questions.md", "title": "Questions about words and grammar", "minutes": "20 min for the top 15",
-           "show": ["section", "body"], "edit": ["answer"], "prefill": {}, "required": None},
+           "show": ["section", "body"], "edit": ["answer", "explanation"], "prefill": {}, "required": None},
     "21": {"file": "21_rule_pack_sample.tsv", "title": "Official word list check", "minutes": "45 min",
            "show": ["kind", "content"], "edit": ["verdict", "correction", "notes"], "prefill": {},
            "choices": {"verdict": ["ok", "wrong", "unsure"]}, "required": "verdict"},
@@ -43,7 +43,8 @@ LABELS = {"pap": "Papiamento", "eng": "English", "eng_draft": "English draft (mo
           "pap_spelling_flag": "Spelling flags", "why_unsure": "Why unsure", "pap_fixed": "Papiamento (fix if wrong)",
           "eng_fixed": "English (fix if wrong)", "keep": "Keep in test set?", "verdict": "Verdict",
           "correction": "Correction", "notes": "Notes", "answer": "Answer", "kind": "Kind", "content": "Entry",
-          "section": "Section", "body": "Question"}
+          "section": "Section", "body": "Question",
+          "explanation": "Explanation (optional): why, when it changes, examples. Read by the model that writes training data"}
 
 
 def now():
@@ -81,7 +82,9 @@ def read_questions(path):
         qid, _, body = part[4:].partition("\n")
         q, _, ans = body.partition("**Answer:**")
         ans = re.split(r"^(?:---|#{1,3} )", ans, flags=re.M)[0]  # same rule as nmt/import_reviews.py
-        rows.append({"id": qid.strip(), "section": section, "body": q.strip(), "answer": ans.strip()})
+        ans, _, expl = ans.partition("**Explanation:**")
+        rows.append({"id": qid.strip(), "section": section, "body": q.strip(), "answer": ans.strip(),
+                     "explanation": expl.strip()})
     return head, rows
 
 
@@ -142,7 +145,9 @@ def export():
                 if it["src"]["section"] != section:
                     section = it["src"]["section"]
                     out.append(f"\n## {section}\n")
-                out.append(f"\n### {it['rid']}\n\n{it['src']['body']}\n\n**Answer:** {clean(it['answer'].get('answer', ''))}\n\n")
+                expl = (it["answer"].get("explanation") or "").strip()
+                out.append(f"\n### {it['rid']}\n\n{it['src']['body']}\n\n**Answer:** {clean(it['answer'].get('answer', ''))}\n\n"
+                           + (f"**Explanation:** {expl}\n\n" if expl else ""))
             text = "".join(out)
         else:
             header = meta["header"]

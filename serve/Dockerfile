@@ -14,7 +14,6 @@ WORKDIR /app
 COPY nmt/pipeline.py nmt/education.py /app/nmt/
 COPY data/rulings/native_rulings.tsv /app/data/rulings/native_rulings.tsv
 COPY serve/*.py /app/serve/
-COPY serve/static /app/serve/static
 
 ENV HF_HOME=/hf-cache PYTHONUNBUFFERED=1 TRANSFORMERS_VERBOSITY=error HF_HUB_DISABLE_PROGRESS_BARS=1
 EXPOSE 8000

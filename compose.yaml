@@ -1,9 +1,10 @@
-# Local translator + review app: `docker compose up --build`, then open http://localhost:8000
-#   Translate tab: translate and rate each result (👍 / 👎 + your correction).
-#   Review tab:    the native-speaker review tasks from review/ (issue #40).
+# Local translator + review app: `docker compose up --build`, then open http://localhost:3000
+#   web (Next.js, port 3000) is the UI and proxies /api/* to translator (FastAPI, port 8000).
+#   Translate page: translate and rate each result (correct / needs a fix + your correction).
+#   Review pages:   the native-speaker review tasks from review/ (issue #40).
 # Answers are stored in MongoDB and written to review/answers/ after every save; bring them into the data with
 #   make review-import          (dry run)   /   make review-import APPLY=1
-# First start downloads both models (~5 GB) into the hf-cache volume; the Review tab works while they load.
+# First start downloads both models (~5 GB) into the hf-cache volume; the Review pages work while they load.
 # GPU (NVIDIA; Docker Desktop + WSL works): docker compose -f compose.yaml -f compose.gpu.yaml up --build
 services:
   translator:
@@ -25,6 +26,21 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      args:
+        API_URL: http://translator:8000
+    image: grapeseed/papiamento-web
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      API_URL: http://translator:8000
+      APP_PASSWORD: ${APP_PASSWORD:-}
+    depends_on:
+      - translator
     restart: unless-stopped
 
   mongo:

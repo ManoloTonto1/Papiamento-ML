@@ -105,13 +105,14 @@ Settings (environment variables):
 
 ```bash
 make up            # = mkdir -p review/answers && docker compose up --build -d
-# open http://localhost:8000
+# open http://localhost:3000
 ```
 
-- **Translate**: English ↔ Papiamento with language detection. Rate each result 👍/👎 and type the right translation.
+- **Translate**: English ↔ Papiamento with language detection. Mark each result correct or needs a fix and type the right translation.
 - **Review**: the native-speaker review tasks from `review/` (issue #40), one item at a time with progress bars.
 - **My feedback**: everything you rated.
 
+The UI is a Next.js app in `web/` (port 3000) that proxies `/api/*` to the Python translator service (port 8000).
 Answers and ratings are stored in MongoDB (in the same compose file) and written to `review/answers/` after every
 save. `make review-import` shows what they would change; `make review-import APPLY=1` writes them into the data
 (corrections go to `data/rulings/native_corrections.tsv`, evaluation only). The first start downloads both models

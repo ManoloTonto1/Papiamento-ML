@@ -7,7 +7,7 @@
 #   make en2pap IN=english.txt OUT=papiamento.txt      # one sentence per line
 #   make en2pap TEXT="..." EN2PAP=checkpoints/round2b/final   # use a local checkpoint
 #
-#   make up                                           # web app in Docker: http://localhost:8000 (translate, rate, review)
+#   make up                                           # web app in Docker: http://localhost:3000 (translate, rate, review)
 #   make review-import                                # dry run: what your answers in the app would change
 #   make review-import APPLY=1                        # write them into the data
 #
@@ -57,7 +57,7 @@ test:
 up:
 	mkdir -p review/answers
 	docker compose up --build -d
-	@echo "open http://localhost:8000  (logs: docker compose logs -f translator)"
+	@echo "open http://localhost:3000  (logs: docker compose logs -f web translator)"
 
 down:
 	docker compose down

@@ -28,3 +28,11 @@ hf/dataset-recipe/
 
 # native-speaker review files (contain third-party text)
 review/
+
+# web app
+web/node_modules/
+web/.next/
+web/next-env.d.ts
+*.tsbuildinfo
+.env
+web/tsconfig.tsbuildinfo

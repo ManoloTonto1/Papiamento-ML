@@ -1,6 +1,6 @@
 """Local translator server: English <-> Papiamento (Aruba) with automatic language detection.
 
-  docker compose up            then open http://localhost:8000
+  docker compose up            API on http://localhost:8000, web app on http://localhost:3000
 
 POST /api/translate {"text": "...", "src": "auto" | "eng" | "pap"}  ->  {"src", "tgt", "translation", "model"}
 GET  /health                                                         ->  {"ok": true, "models": "ready" | "loading", ...}
@@ -8,16 +8,18 @@ Review and feedback endpoints: see serve/review.py.
 
 Models come from the Hugging Face Hub on first start and are cached in the hf-cache volume.
 """
+import asyncio
 import os
 import sys
 import threading
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
@@ -32,7 +34,6 @@ PAP2EN = os.environ.get("PAP2EN", "grapeseed-tech/nllb-600m-papiamento-aruba-pap
 DEVICE = os.environ.get("DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
 BEAMS = int(os.environ.get("BEAMS", "4"))
 MAX_CHARS = int(os.environ.get("MAX_CHARS", "2000"))
-STATIC = Path(__file__).resolve().parent / "static"
 state = {}
 
 
@@ -92,16 +93,12 @@ def detect(text):
     return "pap" if preds.get("__label__pap_Latn", 0) >= preds.get("__label__eng_Latn", 0) else "eng"
 
 
-@app.post("/api/translate")
-def translate(req: Req):
-    if not state.get("ready"):
-        raise HTTPException(503, state.get("error") or "models are still loading (first start downloads ~5 GB)")
-    text = req.text.strip()
-    if len(text) > MAX_CHARS:
-        raise HTTPException(413, f"text longer than {MAX_CHARS} characters")
-    src = detect(text) if req.src == "auto" else req.src
-    if src not in state["models"]:
-        raise HTTPException(400, "src must be auto, eng or pap")
+GPU_LOCK = asyncio.Lock()  # one generation at a time; requests waiting here are dropped once their client leaves
+CACHE: OrderedDict = OrderedDict()
+CACHE_SIZE = 500
+
+
+def run_translation(text, src):
     tok, model, bos = state["models"][src]
     out = []
     for para in text.split("\n"):
@@ -114,7 +111,32 @@ def translate(req: Req):
             gen = model.generate(**batch, forced_bos_token_id=bos, num_beams=BEAMS, max_length=256)
         para_out = " ".join(tok.batch_decode(gen, skip_special_tokens=True))
         out.append(state["aruban"](para_out)["text"] if src == "eng" else para_out)
-    return {"src": src, "tgt": "pap" if src == "eng" else "eng", "translation": "\n".join(out),
+    return "\n".join(out)
+
+
+@app.post("/api/translate")
+async def translate(req: Req, request: Request):
+    if not state.get("ready"):
+        raise HTTPException(503, state.get("error") or "models are still loading (first start downloads ~5 GB)")
+    text = req.text.strip()
+    if len(text) > MAX_CHARS:
+        raise HTTPException(413, f"text longer than {MAX_CHARS} characters")
+    src = detect(text) if req.src == "auto" else req.src
+    if src not in state["models"]:
+        raise HTTPException(400, "src must be auto, eng or pap")
+    key = (src, text)
+    if key in CACHE:
+        CACHE.move_to_end(key)
+        translation = CACHE[key]
+    else:
+        async with GPU_LOCK:
+            if await request.is_disconnected():  # superseded by a newer request while queued
+                raise HTTPException(499, "client went away")
+            translation = await run_in_threadpool(run_translation, text, src)
+        CACHE[key] = translation
+        if len(CACHE) > CACHE_SIZE:
+            CACHE.popitem(last=False)
+    return {"src": src, "tgt": "pap" if src == "eng" else "eng", "translation": translation,
             "model": EN2PAP if src == "eng" else PAP2EN}
 
 
@@ -122,8 +144,3 @@ def translate(req: Req):
 def health():
     return {"ok": True, "models": "ready" if state.get("ready") else ("error" if "error" in state else "loading"),
             "device": DEVICE}
-
-
-@app.get("/")
-def index():
-    return FileResponse(STATIC / "index.html")
