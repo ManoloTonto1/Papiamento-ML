@@ -10,9 +10,9 @@
     kit.lookup("school")                            # English <-> Papiamento words
 
 Models load lazily on first use and stay loaded. Paths come from arguments or environment variables:
-    TRANSLATOR_PATH  NLLB folder or hub id   (default: checkpoints/mvp_translator, else facebook/nllb-200-distilled-600M)
-    TRANSLATOR_PAP2EN_PATH  pap->eng model    (default: TRANSLATOR_PATH)
-    TRANSLATOR_EN2PAP_PATH  eng->pap model    (default: checkpoints/round2b/final if present, else TRANSLATOR_PATH);
+    TRANSLATOR_PATH  one NLLB folder or hub id for both directions (overrides the two defaults below)
+    TRANSLATOR_PAP2EN_PATH  pap->eng model    (default: the published grapeseed-tech pap2en model)
+    TRANSLATOR_EN2PAP_PATH  eng->pap model    (default: the published grapeseed-tech en2pap model);
                      on a GPU with less than TWO_TRANSLATORS_MIN_FREE_GB free, the pap->eng model serves both directions
     TOPIC_PATH       topic classifier folder (default: checkpoints/mvp_topic)
     SENTIMENT_MODEL  English sentiment model (default: cardiffnlp/twitter-roberta-base-sentiment-latest)
@@ -35,6 +35,8 @@ if str(ROOT / "nmt") not in sys.path:
     sys.path.insert(0, str(ROOT / "nmt"))  # sibling modules (search_index, education) when imported as nmt.pipeline
 LANG = {"eng": "eng_Latn", "pap": "pap_Latn"}
 FALLBACK_TRANSLATOR = "facebook/nllb-200-distilled-600M"
+PAP2EN_HUB = "grapeseed-tech/nllb-600m-papiamento-aruba-pap2en"
+EN2PAP_HUB = "grapeseed-tech/nllb-600m-papiamento-aruba-en2pap"
 DEFAULT_SENTIMENT = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 MIN_FREE_GPU_GB = 4.0
 TWO_TRANSLATORS_MIN_FREE_GB = 4.0  # a second NLLB-600M needs ~1.2 GB in bf16
@@ -48,18 +50,16 @@ _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 def default_translator_path():
     if os.environ.get("TRANSLATOR_PATH"):
         return os.environ["TRANSLATOR_PATH"]
-    local = ROOT / "checkpoints" / "mvp_translator"
-    return str(local) if (local / "config.json").exists() else FALLBACK_TRANSLATOR
+    return os.environ.get("TRANSLATOR_PAP2EN_PATH") or PAP2EN_HUB
 
 
 def default_en2pap_path():
-    """eng->pap model: TRANSLATOR_EN2PAP_PATH, else checkpoints/round2b/final if present, else None (use pap->eng model)."""
+    """eng->pap model: TRANSLATOR_EN2PAP_PATH, else the published en2pap model; None when TRANSLATOR_PATH is set."""
     if os.environ.get("TRANSLATOR_EN2PAP_PATH"):
         return os.environ["TRANSLATOR_EN2PAP_PATH"]
     if os.environ.get("TRANSLATOR_PATH"):  # an explicit single translator serves both directions
         return None
-    local = ROOT / "checkpoints" / "round2b" / "final"
-    return str(local) if (local / "config.json").exists() else None
+    return EN2PAP_HUB
 
 
 def default_topic_path():

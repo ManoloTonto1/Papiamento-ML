@@ -77,12 +77,28 @@ Both directions are trained in one model, with the 256k-token embedding frozen (
    - Tatoeba, translatewiki and Wikimedia pairs from OPUS;
    - 391 hand-made Aruban word and phrase pairs from the author, oversampled 10x.
 
+3. **Round 3 (v1, current, 2026-12-01):** 1 epoch (1,834 steps, lr 3e-5) from v0 on 58,682 training examples:
+   ~1,900 Claude-written sentence pairs in AB 2018 spelling (oversampled 2x) plus 330 questions and requests
+   (4x), 351 weekday and number templates (2x), 622 pairs aligned from gobierno.aw, the clean stage-2 corpora, and
+   a 20k replay sample of stage 1. No back-translated data (its English side is synthetic), no QED and none of the
+   author's early hand-made pairs. We release the lowest-dev-loss checkpoint, which is also the best on the tests below.
+
 In a development comparison, starting stage 2 from stage 1 instead of from the base model helped on
 sentences: FLORES pap→eng 49.1 vs 48.3 BLEU. That comparison was run before the QED rows were removed.
 
 ## Evaluation
 
 Scores are BLEU / chrF++ from sacreBLEU, with beam search 4.
+
+**v1 (round 3) vs v0**, pap→eng:
+
+| test | v0 | **v1** |
+|---|---|---|
+| everyday sentences test (81, held out) | 66.5 / 77.3, exact 38% | **77.8 / 85.3, exact 53%** |
+| FLORES-200 devtest (1,012) | 49.4 / 69.6 | **49.5 / 70.3** |
+
+v1 reads weekday phrases correctly ("Diaranson mainta mi tin cita cu dokter." → "On Wednesday morning I have an
+appointment with the doctor."). The tables below were measured on v0.
 
 **FLORES-200 devtest** (1,012 sentences):
 
@@ -109,6 +125,7 @@ model's eng→pap output is only 79–80% AB 2018 vocabulary.
 
 ## Known weak spots
 
+- **Dated word choices.** *meneer di scol* (male teacher) → "schoolmaster" instead of "school teacher".
 - **Single words are ambiguous.** Without context the model often picks a valid but different sense, or copies
   the word: *baratiljo* → "barley" (bargain), *grita* → "scream" (bleat), *cohe* → "cohe" (catch).
 - **Rare Aruban words get paraphrased** rather than translated (*aparato pa saca portret* → "device for taking
@@ -125,14 +142,17 @@ model's eng→pap output is only 79–80% AB 2018 vocabulary.
 | [Tatoeba (OPUS)](https://opus.nlpl.eu/Tatoeba/corpus/version/Tatoeba) | stage 2 | CC BY 2.0 FR |
 | [translatewiki (OPUS)](https://opus.nlpl.eu/translatewiki/corpus/version/translatewiki) | stage 2 | CC BY 3.0 |
 | [wikimedia (OPUS)](https://opus.nlpl.eu/wikimedia/corpus/version/wikimedia) | stage 2 | CC BY-SA 4.0 |
-| a small set of the author's early hand-made pairs | stage 2 | not released |
+| a small set of the author's early hand-made pairs | stage 2 (v0 only; not added again in v1) | not released |
+| English–Papiamento pairs aligned from gobierno.aw | round 3 (v1) | text not released |
+| Sentence pairs written by Claude (Anthropic) in AB 2018 spelling | round 3 (v1) | 806 of them released in the [dataset](https://huggingface.co/datasets/grapeseed-tech/papiamento-aruba-pairs) |
+| Generated weekday and number templates | round 3 (v1) | built from the AB 2018 tables |
 
 FLORES-200 was used only for evaluation. The AB 2018 tables
 ([Papiamento Open Data](https://github.com/ARUBAGOV33/papiamento), CC BY 4.0) were used only for the lexicon-rate
 metric.
 
-Not used: QED subtitles (research-only licence) and the pages we collected from gobierno.aw (all rights
-reserved). The NLLB web crawl used in stage 1 does include about 190 sentences from gobierno.aw, as does the
+Not used: QED subtitles (research-only licence). v0 did not use the pages we collected from gobierno.aw; v1 uses
+622 aligned sentence pairs from them, under the weights-only release policy. The NLLB web crawl used in stage 1 does include about 190 sentences from gobierno.aw, as does the
 NLLB base model's own training data.
 
 **Note on the web crawl.** The public NLLB mined corpus (ODC-By) that this model was fine-tuned on contains about 0.1% sentences that also appear on gobierno.aw. No gobierno.aw pairs we collected ourselves were used. The owner accepted this on 2026-11-30, as it applies to any NLLB fine-tune.

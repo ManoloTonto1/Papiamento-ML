@@ -29,13 +29,13 @@ TARGETS = {
         "repo_type": "model",
         "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-en2pap/README.md",
-                  **{f: f"checkpoints/release_en2pap/final_epoch1/{f}" for f in MODEL_FILES}},
+                  **{f: f"checkpoints/round3_en2pap/checkpoint-4961/{f}" for f in MODEL_FILES}},
     },
     "translator-pap2en": {
         "repo_type": "model",
         "status": "ready",  # web-crawl overlap accepted by the owner on 2026-11-30 (hf/LICENSES.md)
         "files": {"README.md": "hf/translator-pap2en/README.md",
-                  **{f: f"checkpoints/release_pap2en/final/{f}" for f in MODEL_FILES}},
+                  **{f: f"checkpoints/round3_pap2en/final/{f}" for f in MODEL_FILES}},
     },
     "topic-classifier": {
         "repo_type": "model",
