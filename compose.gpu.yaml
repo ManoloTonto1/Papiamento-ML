@@ -1,0 +1,14 @@
+# Overlay for NVIDIA GPUs: docker compose -f compose.yaml -f compose.gpu.yaml up --build
+services:
+  translator:
+    build:
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu128
+    image: grapeseed/papiamento-translator:gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

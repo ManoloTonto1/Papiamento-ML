@@ -1,0 +1,9 @@
+transformers>=5.24
+sentencepiece>=0.2
+protobuf
+huggingface_hub
+fasttext-wheel
+numpy
+fastapi
+uvicorn
+pymongo

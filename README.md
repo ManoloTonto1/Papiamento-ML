@@ -101,6 +101,23 @@ Settings (environment variables):
 | `SEARCH_INDEX` | `data/index` |
 | `PAP_DEVICE` | automatic (`cuda` when free, else `cpu`) |
 
+## Local web app (Docker): translate, rate, review
+
+```bash
+make up            # = mkdir -p review/answers && docker compose up --build -d
+# open http://localhost:8000
+```
+
+- **Translate**: English ↔ Papiamento with language detection. Rate each result 👍/👎 and type the right translation.
+- **Review**: the native-speaker review tasks from `review/` (issue #40), one item at a time with progress bars.
+- **My feedback**: everything you rated.
+
+Answers and ratings are stored in MongoDB (in the same compose file) and written to `review/answers/` after every
+save. `make review-import` shows what they would change; `make review-import APPLY=1` writes them into the data
+(corrections go to `data/rulings/native_corrections.tsv`, evaluation only). The first start downloads both models
+(~5 GB) into a Docker volume; the Review tab works while they load. CPU by default (a few seconds per sentence);
+NVIDIA GPU: `docker compose -f compose.yaml -f compose.gpu.yaml up --build -d`. Stop with `make down`.
+
 ## Use it from Python
 
 ```python

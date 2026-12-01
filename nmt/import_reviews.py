@@ -11,6 +11,12 @@ What it reads and writes:
   review/21_rule_pack_sample.tsv     -> data/rulings/arubagov33_review.tsv (rows with a verdict). Rewritten each run.
   review/20_questions.md             -> appended to data/rulings/native_answers.md (answered questions only;
                                         answers already in the file are not appended again).
+  translation_feedback.tsv           -> ratings from the local app (serve/): corrections are appended to
+                                        data/rulings/native_corrections.tsv (evaluation only, never trained on;
+                                        rows already there are skipped); every rating goes to
+                                        data/rulings/ui_feedback.tsv (rewritten each run).
+
+The local app (docker compose up) writes all of these to review/answers/: use --review_dir review/answers.
 
 An empty cell or "OK" in a *_fixed column means the draft is right: nothing changes.
 """
@@ -168,6 +174,33 @@ def import_20(review, apply, warn):
     return (f"#20: {len(answered)} answered, {len(new)} new" + (f" -> {out.relative_to(ROOT)}" if new else ""))
 
 
+def import_feedback(review, apply, warn):
+    src = review / "translation_feedback.tsv"
+    if not src.exists():
+        return "feedback: none yet"
+    rows = [r for _, r in read_tsv(src)]
+    good = sum(r.get("rating") == "good" for r in rows)
+    corr = ROOT / "data/rulings/native_corrections.tsv"
+    header = "eng\tmodel_output\tcorrect_pap\tdate\tmodel\tsource\tissues"
+    existing = corr.read_text(encoding="utf-8") if corr.exists() else header + "\n"
+    seen = {tuple(ln.split("\t")[:3]) for ln in existing.splitlines()[1:]}
+    new = []
+    for r in rows:
+        if r.get("rating") != "bad" or is_ok(r.get("correction", "")):
+            continue
+        key = (clean(r["input"]), clean(r["model_output"]), clean(r["correction"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        issues = ("pap->eng direction (correct is the English). " if r["direction"] == "pap->eng" else "") + r.get("note", "")
+        new.append("\t".join((*key, r["created"], r.get("model", ""), "local app (native speaker)", clean(issues))))
+    if new:
+        write(corr, existing.rstrip("\n") + "\n" + "\n".join(new) + "\n", apply)
+    write(ROOT / "data/rulings/ui_feedback.tsv", src.read_text(encoding="utf-8"), apply)
+    return (f"feedback: {len(rows)} ratings ({good} good, {len(rows) - good} bad), {len(new)} new corrections"
+            + (f" -> {corr.relative_to(ROOT)}" if new else ""))
+
+
 def main():
     global ROOT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -178,7 +211,7 @@ def main():
     ROOT = Path(args.root).resolve()
     review = Path(args.review_dir) if args.review_dir else ROOT / "review"
     warnings = []
-    summary = [f(review, args.apply, warnings.append) for f in (import_18, import_pairs, import_21, import_20)]
+    summary = [f(review, args.apply, warnings.append) for f in (import_18, import_pairs, import_21, import_20, import_feedback)]
     print("\n".join(summary))
     for w in warnings:
         print("WARN", w, file=sys.stderr)

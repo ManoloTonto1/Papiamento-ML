@@ -1,0 +1,6 @@
+# Only what the translator image needs; everything else (data, checkpoints, review/) stays out of the build.
+*
+!nmt/pipeline.py
+!nmt/education.py
+!data/rulings/native_rulings.tsv
+!serve/

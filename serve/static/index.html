@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papiamento translator</title>
+<style>
+  :root { color-scheme: light dark; --accent: #6b3fa0; --line: #8884; --soft: #8881; --good: #2e7d32; --bad: #c62828; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+  nav button { background: none; color: inherit; border: 1px solid var(--line); }
+  nav button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sub { opacity: .7; margin: 0 0 1rem; font-size: .95rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+  textarea, input[type=text], .out { width: 100%; padding: .65rem .75rem; font: inherit; color: inherit;
+    border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+  textarea { min-height: 3rem; resize: vertical; }
+  #in, .out { min-height: 11rem; }
+  .out { white-space: pre-wrap; }
+  .bar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: .45rem .9rem; font: inherit; cursor: pointer; }
+  button.ghost { background: none; color: inherit; border: 1px solid var(--line); }
+  button:disabled { opacity: .45; cursor: default; }
+  select { font: inherit; padding: .35rem; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; }
+  .meta { opacity: .7; font-size: .9rem; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: .75rem 0; }
+  .sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; }
+  .set { cursor: pointer; }
+  .set:hover { border-color: var(--accent); }
+  .set.active { border-color: var(--accent); background: var(--soft); }
+  .prog { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; margin-top: .5rem; }
+  .prog > div { height: 100%; background: var(--accent); }
+  .field { margin: .6rem 0; }
+  .field label { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .65; margin-bottom: .15rem; }
+  .src { padding: .4rem 0; white-space: pre-wrap; }
+  .src code { background: var(--soft); padding: 0 .25rem; border-radius: 4px; }
+  .choices button { background: none; color: inherit; border: 1px solid var(--line); margin-right: .35rem; }
+  .choices button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pill { font-size: .8rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--line); }
+  .pill.done { border-color: var(--good); color: var(--good); }
+  .fb { display: none; }
+  .fb.show { display: block; }
+  .thumb { font-size: 1.1rem; background: none; border: 1px solid var(--line); color: inherit; }
+  .thumb.on.good { border-color: var(--good); background: #2e7d3222; }
+  .thumb.on.bad { border-color: var(--bad); background: #c6282822; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  td, th { text-align: left; padding: .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .hidden { display: none; }
+  kbd { font-size: .8rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 .3rem; }
+  footer { margin-top: 2rem; font-size: .85rem; opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>English ↔ Papiamento (Aruba)</h1>
+  <nav class="bar" style="margin:0">
+    <button data-tab="translate" class="on">Translate</button>
+    <button data-tab="review">Review</button>
+    <button data-tab="feedback">My feedback</button>
+  </nav>
+</header>
+
+<!-- Translate -->
+<section id="tab-translate">
+  <p class="sub">Machine translation; it can be wrong. Rate each result: your corrections are used to test and train the next version.</p>
+  <div class="bar">
+    <select id="src">
+      <option value="auto">Detect language</option>
+      <option value="eng">English → Papiamento</option>
+      <option value="pap">Papiamento → English</option>
+    </select>
+    <button id="go">Translate</button>
+    <span class="meta" id="meta"></span>
+  </div>
+  <div class="row">
+    <textarea id="in" placeholder="Type English or Papiamento… (Ctrl+Enter to translate)"></textarea>
+    <div class="out" id="out" aria-live="polite"></div>
+  </div>
+  <div class="card fb" id="fb">
+    <div class="bar" style="margin-top:0">
+      <strong>Is this translation right?</strong>
+      <button class="thumb good" data-rate="good" title="Correct">👍</button>
+      <button class="thumb bad" data-rate="bad" title="Wrong">👎</button>
+    </div>
+    <div id="fb-more" class="hidden">
+      <div class="field"><label>Correct translation</label><textarea id="fb-fix"></textarea></div>
+      <div class="field"><label>What was wrong? (optional)</label><input type="text" id="fb-note" placeholder="e.g. wrong number, missing word, Curaçao spelling"></div>
+    </div>
+    <div class="bar"><button id="fb-send" disabled>Send feedback</button><span class="meta" id="fb-meta"></span></div>
+  </div>
+</section>
+
+<!-- Review -->
+<section id="tab-review" class="hidden">
+  <p class="sub">Native-speaker review. Saved answers are written to <code>review/answers/</code> straight away.
+    Shortcuts: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save &amp; next, <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> previous/next.</p>
+  <div class="sets" id="sets"></div>
+  <div id="item"></div>
+</section>
+
+<!-- Feedback -->
+<section id="tab-feedback" class="hidden">
+  <p class="sub" id="fb-count"></p>
+  <table><thead><tr><th>When</th><th>Direction</th><th>Input</th><th>Model</th><th></th><th>Your correction</th></tr></thead>
+    <tbody id="fb-rows"></tbody></table>
+</section>
+
+<footer>Made by Grapeseed · models CC BY-NC 4.0 · Aruban spelling rules from ARUBAGOV33/papiamento (CC BY 4.0)</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+
+// ---------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["translate", "review", "feedback"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "review") loadSets();
+  if (b.dataset.tab === "feedback") loadFeedback();
+});
+
+// ---------------- translate + feedback
+let last = null, rating = null;
+async function translate() {
+  const text = $("in").value.trim();
+  if (!text) return;
+  $("go").disabled = true; $("meta").textContent = "translating…";
+  const t0 = performance.now();
+  try {
+    const j = await api("/api/translate", { method: "POST", body: JSON.stringify({ text, src: $("src").value }) });
+    $("out").textContent = j.translation;
+    $("meta").textContent = `${j.src} → ${j.tgt} · ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+    last = { direction: `${j.src}->${j.tgt}`, input: text, model_output: j.translation, model: j.model };
+    resetFeedback(); $("fb").classList.add("show");
+  } catch (e) { $("meta").textContent = "error: " + e.message; }
+  finally { $("go").disabled = false; }
+}
+function resetFeedback() {
+  rating = null; $("fb-fix").value = last ? last.model_output : ""; $("fb-note").value = ""; $("fb-meta").textContent = "";
+  $("fb-more").classList.add("hidden"); $("fb-send").disabled = true;
+  document.querySelectorAll(".thumb").forEach(t => t.classList.remove("on"));
+}
+document.querySelectorAll(".thumb").forEach(t => t.onclick = () => {
+  rating = t.dataset.rate;
+  document.querySelectorAll(".thumb").forEach(x => x.classList.toggle("on", x === t));
+  $("fb-more").classList.toggle("hidden", rating !== "bad");
+  $("fb-send").disabled = false;
+  if (rating === "bad") $("fb-fix").focus();
+});
+$("fb-send").onclick = async () => {
+  const fix = $("fb-fix").value.trim();
+  const body = { ...last, rating, correction: rating === "bad" && fix !== last.model_output ? fix : "", note: $("fb-note").value.trim() };
+  $("fb-send").disabled = true;
+  try {
+    const j = await api("/api/feedback", { method: "POST", body: JSON.stringify(body) });
+    $("fb-meta").textContent = `Thanks, saved (${j.total} so far).`;
+  } catch (e) { $("fb-meta").textContent = "error: " + e.message; $("fb-send").disabled = false; }
+};
+$("go").onclick = translate;
+$("in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) translate(); });
+
+// health: tell the user while the models load
+(async function poll() {
+  try {
+    const h = await api("/health");
+    if (h.models !== "ready") { $("meta").textContent = h.models === "error" ? "model load failed, see container logs" : "models loading… (Review tab works already)"; setTimeout(poll, 4000); }
+    else if ($("meta").textContent.startsWith("models")) $("meta").textContent = `ready (${h.device})`;
+  } catch { setTimeout(poll, 4000); }
+})();
+
+// ---------------- review
+let cur = null, pos = 0;
+async function loadSets(active) {
+  const sets = await api("/api/review/sets");
+  if (!sets.length) { $("sets").innerHTML = `<div class="card">No review files found. Put them in <code>review/</code> and restart.</div>`; return; }
+  $("sets").innerHTML = sets.map(s => `
+    <div class="card set ${s.key === (active || cur?.key) ? "active" : ""}" data-key="${s.key}">
+      <strong>${esc(s.title)}</strong><div class="meta">${s.done} / ${s.total} done · ${esc(s.minutes)}</div>
+      <div class="prog"><div style="width:${(100 * s.done / s.total).toFixed(1)}%"></div></div>
+    </div>`).join("");
+  document.querySelectorAll(".set").forEach(el => el.onclick = () => openSet(el.dataset.key));
+}
+async function openSet(key) {
+  cur = await api("/api/review/" + key);
+  const firstOpen = cur.items.findIndex(i => !i.done);
+  pos = firstOpen < 0 ? 0 : firstOpen;
+  loadSets(key); renderItem();
+}
+function renderItem() {
+  const it = cur.items[pos], L = cur.labels;
+  const shown = cur.show.filter(c => it.src[c]).map(c =>
+    `<div class="field"><label>${esc(L[c] || c)}</label><div class="src">${md(it.src[c])}</div></div>`).join("");
+  const edits = cur.edit.map(c => {
+    const val = it.answer[c] ?? (cur.prefill[c] ? it.src[cur.prefill[c]] : "") ?? "";
+    if (cur.choices[c]) return `<div class="field"><label>${esc(L[c] || c)}${cur.required === c ? " *" : ""}</label>
+      <div class="choices" data-col="${c}">${cur.choices[c].map(o => `<button type="button" data-v="${o}" class="${val.toLowerCase() === o ? "on" : ""}">${o === "y" ? "yes" : o === "n" ? "no" : o}</button>`).join("")}</div></div>`;
+    const long = c === "answer" || c.endsWith("_fixed");
+    return `<div class="field"><label>${esc(L[c] || c)}</label>${long
+      ? `<textarea data-col="${c}" rows="${c === "answer" ? 3 : 2}">${esc(val)}</textarea>`
+      : `<input type="text" data-col="${c}" value="${esc(val)}">`}</div>`;
+  }).join("");
+  const hint = cur.key === "20" ? "Type your answer; leave empty to skip. <code>OK</code> means the draft in the question is right."
+    : Object.keys(cur.prefill).length ? "The boxes start with the draft: leave them as they are if the draft is right." : "";
+  $("item").innerHTML = `<div class="card">
+    <div class="bar" style="margin-top:0"><strong>${esc(cur.title)}</strong>
+      <span class="meta">${pos + 1} / ${cur.items.length} · ${esc(it.rid)}</span>
+      <span class="pill ${it.done ? "done" : ""}">${it.done ? "done" : "open"}</span></div>
+    ${shown}<hr style="border:0;border-top:1px solid var(--line)">
+    ${hint ? `<p class="meta">${hint}</p>` : ""}${edits}
+    <div class="bar">
+      <button class="ghost" id="prev" ${pos === 0 ? "disabled" : ""}>← Previous</button>
+      <button id="save">Save &amp; next</button>
+      <button class="ghost" id="skip">Skip</button>
+      <button class="ghost" id="nextopen">Next open →</button>
+      <span class="meta" id="save-meta"></span>
+    </div></div>`;
+  document.querySelectorAll(".choices").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () =>
+    g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b && !x.classList.contains("on")))));
+  $("prev").onclick = () => move(-1);
+  $("skip").onclick = () => move(1);
+  $("nextopen").onclick = () => { const n = cur.items.findIndex((i, k) => k > pos && !i.done); if (n >= 0) { pos = n; renderItem(); } else $("save-meta").textContent = "no open items after this one"; };
+  $("save").onclick = save;
+  const first = document.querySelector("#item [data-col]:not(.choices)"); if (first) first.focus();
+}
+function move(d) { const n = pos + d; if (n >= 0 && n < cur.items.length) { pos = n; renderItem(); } }
+async function save() {
+  const it = cur.items[pos], answer = {};
+  document.querySelectorAll("#item [data-col]").forEach(el => {
+    answer[el.dataset.col] = el.classList.contains("choices") ? (el.querySelector("button.on")?.dataset.v || "") : el.value;
+  });
+  try {
+    await api(`/api/review/${cur.key}/${encodeURIComponent(it.rid)}`, { method: "PUT", body: JSON.stringify({ answer }) });
+    it.answer = answer; it.done = true;
+    loadSets();
+    if (pos < cur.items.length - 1) { pos++; renderItem(); } else { renderItem(); $("save-meta").textContent = "saved: that was the last one"; }
+  } catch (e) { $("save-meta").textContent = "error: " + e.message; }
+}
+document.addEventListener("keydown", e => {
+  if ($("tab-review").classList.contains("hidden") || !cur) return;
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+  if (e.altKey && e.key === "ArrowLeft") move(-1);
+  if (e.altKey && e.key === "ArrowRight") move(1);
+});
+
+// ---------------- feedback list
+async function loadFeedback() {
+  const j = await api("/api/feedback?limit=200");
+  $("fb-count").textContent = `${j.total} ratings so far. Saved to review/answers/translation_feedback.tsv.`;
+  $("fb-rows").innerHTML = j.items.map(f => `<tr><td>${esc(f.created.slice(0, 10))}</td><td>${esc(f.direction)}</td>
+    <td>${esc(f.input)}</td><td>${esc(f.model_output)}</td><td>${f.rating === "good" ? "👍" : "👎"}</td>
+    <td>${esc(f.correction)}${f.note ? `<div class="meta">${esc(f.note)}</div>` : ""}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

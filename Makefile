@@ -7,6 +7,10 @@
 #   make en2pap IN=english.txt OUT=papiamento.txt      # one sentence per line
 #   make en2pap TEXT="..." EN2PAP=checkpoints/round2b/final   # use a local checkpoint
 #
+#   make up                                           # web app in Docker: http://localhost:8000 (translate, rate, review)
+#   make review-import                                # dry run: what your answers in the app would change
+#   make review-import APPLY=1                        # write them into the data
+#
 # The first run downloads each model (~2.3 GB) from Hugging Face; later runs use the cache.
 # Uses the GPU when one is available.
 
@@ -27,10 +31,10 @@ else ifneq ($(IN),)
 endif
 OUT_ARG := $(if $(OUT),-o $(OUT))
 
-.PHONY: help translate en2pap pap2en setup test
+.PHONY: help translate en2pap pap2en setup test up down review-import
 
 help:
-	@sed -n '2,10p' Makefile | sed 's/^# \{0,1\}//'
+	@sed -n '2,13p' Makefile | sed 's/^# \{0,1\}//'
 
 translate:
 	@HF_HUB_DISABLE_PROGRESS_BARS=1 TRANSFORMERS_VERBOSITY=error TQDM_DISABLE=1 $(PYTHON) nmt/translate_chat.py --en2pap $(EN2PAP) --pap2en $(PAP2EN)
@@ -49,3 +53,15 @@ setup:
 
 test:
 	$(PYTHON) -m unittest tests/test_education.py
+
+up:
+	mkdir -p review/answers
+	docker compose up --build -d
+	@echo "open http://localhost:8000  (logs: docker compose logs -f translator)"
+
+down:
+	docker compose down
+
+APPLY ?=
+review-import:
+	$(PYTHON) nmt/import_reviews.py --review_dir review/answers $(if $(APPLY),--apply,)

@@ -1,0 +1,45 @@
+# Local translator + review app: `docker compose up --build`, then open http://localhost:8000
+#   Translate tab: translate and rate each result (👍 / 👎 + your correction).
+#   Review tab:    the native-speaker review tasks from review/ (issue #40).
+# Answers are stored in MongoDB and written to review/answers/ after every save; bring them into the data with
+#   make review-import          (dry run)   /   make review-import APPLY=1
+# First start downloads both models (~5 GB) into the hf-cache volume; the Review tab works while they load.
+# GPU (NVIDIA; Docker Desktop + WSL works): docker compose -f compose.yaml -f compose.gpu.yaml up --build
+services:
+  translator:
+    build:
+      context: .
+      dockerfile: serve/Dockerfile
+    image: grapeseed/papiamento-translator
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hf-cache:/hf-cache
+      - ./review:/review:ro            # review files (local only, never committed)
+      - ./review/answers:/review-out   # your answers, in the format nmt/import_reviews.py reads
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      BEAMS: "4"
+      # EN2PAP: grapeseed-tech/nllb-600m-papiamento-aruba-en2pap
+      # PAP2EN: grapeseed-tech/nllb-600m-papiamento-aruba-pap2en
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "127.0.0.1:27017:27017"   # for Compass / mongosh on the host; remove if the port is taken
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  hf-cache:
+  mongo-data:
