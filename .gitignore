@@ -25,3 +25,6 @@ data/splits/
 hf/dataset/data/
 # Rebuild-from-source dataset: released on Hugging Face, not in git
 hf/dataset-recipe/
+
+# native-speaker review files (contain third-party text)
+review/
