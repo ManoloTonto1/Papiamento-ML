@@ -2,19 +2,20 @@
 # Round 3 (release-clean): train eng->pap, then pap->eng, then evaluate v0 vs round 3 (dev-best and end-of-epoch).
 cd /home/manny/GitHub/Papiamento-ML
 PY=.venv/bin/python
-export TRANSFORMERS_VERBOSITY=error HF_HUB_DISABLE_PROGRESS_BARS=1
+export TRANSFORMERS_VERBOSITY=error HF_HUB_DISABLE_PROGRESS_BARS=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+RESUME_EN=${RESUME_EN:-}
 set -o pipefail
 
 mkdir -p checkpoints/round3_en2pap checkpoints/round3_pap2en checkpoints/hyps
 echo "[$(date +%T)] train en2pap"
 $PY nmt/train.py --model checkpoints/release_en2pap/final_epoch1 --train data/processed/round3_en2pap.tsv \
   --dev data/splits/dev_r3.tsv --out checkpoints/round3_en2pap --epochs 1 --lr 3e-5 --eval_steps 500 \
-  --batch 16 --accum 2 --freeze_embed --eng2pap_only bt > checkpoints/round3_en2pap/train.log 2>&1 || { echo "en2pap FAILED"; exit 1; }
+  --batch 8 --accum 4 --freeze_embed --eng2pap_only bt ${RESUME_EN:+--resume $RESUME_EN} >> checkpoints/round3_en2pap/train.log 2>&1 || { echo "en2pap FAILED"; exit 1; }
 
 echo "[$(date +%T)] train pap2en"
 $PY nmt/train.py --model checkpoints/release_pap2en/final --train data/processed/round3_pap2en.tsv \
   --dev data/splits/dev_r3.tsv --out checkpoints/round3_pap2en --epochs 1 --lr 3e-5 --eval_steps 300 \
-  --batch 16 --accum 2 --freeze_embed > checkpoints/round3_pap2en/train.log 2>&1 || { echo "pap2en FAILED"; exit 1; }
+  --batch 8 --accum 4 --freeze_embed > checkpoints/round3_pap2en/train.log 2>&1 || { echo "pap2en FAILED"; exit 1; }
 
 last() { ls -d "$1"/checkpoint-* | sort -t- -k2 -n | tail -1; }
 EN_LAST=$(last checkpoints/round3_en2pap); PE_LAST=$(last checkpoints/round3_pap2en)

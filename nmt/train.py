@@ -93,6 +93,7 @@ def main():
     p.add_argument("--eval_steps", type=int, default=2000)
     p.add_argument("--max_steps", type=int, default=-1, help="stop after N optimizer steps (throughput tests)")
     p.add_argument("--eng2pap_only", default="", help="comma-separated source tags (3rd column) used for eng->pap only")
+    p.add_argument("--resume", default=None, help="resume from a checkpoint-N folder of the same run (same data and settings)")
     p.add_argument("--freeze_embed", action="store_true", help="freeze the 256k-token shared embedding/lm_head to save ~2 GB VRAM")
     args = p.parse_args()
 
@@ -141,7 +142,7 @@ def main():
     # num_items_in_batch and skips dividing by gradient_accumulation_steps. It doesn't (plain mean CE),
     # so loss and gradients came out accum-times too large. Make the Trainer do the division.
     trainer.model_accepts_loss_kwargs = False
-    trainer.train()
+    trainer.train(resume_from_checkpoint=args.resume)
     trainer.save_model(args.out + "/final")
     tok.save_pretrained(args.out + "/final")
 
